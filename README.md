@@ -53,27 +53,31 @@ It can also be turned off completely in Settings.
 
 ### Keyboard shortcuts
 
-Select text, then:
+LingoNest sets no shortcuts by default, so it never takes a key another extension or the
+browser already uses. Assign the ones you want: Settings → **How to use** → **Change
+shortcuts** (Chrome: `chrome://extensions/shortcuts`; Firefox: `about:addons` → ⚙ →
+**Manage Extension Shortcuts**). Then select text and press them:
 
-| Shortcut | Action |
+| Command | Action |
 |---|---|
-| `Ctrl+Shift+L` | Translate (a single word opens the dictionary) |
-| `Ctrl+Shift+E` | Fix grammar |
-| `Ctrl+Shift+Y` | Translate and **replace** the selection, without opening the panel |
-| `Ctrl+Shift+F` | Fix grammar and **replace** the selection, without opening the panel |
-| *not set* | Look up the selected word: assign one at `chrome://extensions/shortcuts` |
+| Translate the selected text | Opens the panel (a single word opens the dictionary) |
+| Fix grammar of the selected text | Opens the panel |
+| Translate the selection and replace it in place | Without opening the panel |
+| Fix grammar of the selection and replace it in place | Without opening the panel |
+| Look up the selected word | Dictionary |
 
-On macOS use `Cmd` instead of `Ctrl`. Settings → **How to use** shows the shortcuts that are
-actually active; Chrome skips any combination another extension already uses.
+Pick combinations the browser does not use already, e.g. `Alt+Shift` with a letter.
+Settings → **How to use** shows the shortcuts that are active.
 
 **Writing in Vietnamese, sending in English:** type your message with accents, select it
-(`Ctrl+A` for the whole box), press `Ctrl+Shift+Y`. The text becomes English in place;
+(`Ctrl+A` for the whole box), press your shortcut for *Translate the selection and replace
+it in place*. The text becomes English in place;
 `Ctrl+Z` brings your original back. If you keep typing while it works, nothing is
 overwritten and the result is offered to copy instead. If an editor refuses the text, a
 **Copy result** button appears.
 
 <img src="docs/images/inplace-before.png" alt="A Vietnamese message selected in a text box" width="560"><br>
-<img src="docs/images/inplace-after.png" alt="The same text box after Ctrl+Shift+Y: the message is now English" width="560">
+<img src="docs/images/inplace-after.png" alt="The same text box after translate and replace: the message is now English" width="560">
 
 ### Right-click menu
 

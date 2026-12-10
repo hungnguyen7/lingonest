@@ -22,26 +22,11 @@ test("every content script and icon file listed in the manifest exists", () => {
   for (const f of files) readFileSync(new URL(`../${f}`, import.meta.url));
 });
 
-test("at most 4 commands have a suggested shortcut (Chrome refuses to load more)", () => {
-  const withKeys = Object.values(manifest.commands).filter((c) => c.suggested_key);
-  assert.ok(withKeys.length <= 4, `${withKeys.length} suggested shortcuts`);
-});
-
-test("suggested shortcuts are unique", () => {
-  const keys = Object.values(manifest.commands).filter((c) => c.suggested_key).map((c) => c.suggested_key.default);
-  assert.equal(new Set(keys).size, keys.length);
-});
-
-test("suggested shortcuts use Ctrl+Shift and avoid browser and editor shortcuts", () => {
-  // Chrome: T reopen tab, N incognito, W/Q close, R hard reload, B/O bookmarks, I/J/C devtools,
-  // A tab search, D bookmark all, M profiles, G find previous. Editors: V paste plain, Z redo.
-  // Linux IBus: U unicode input.
-  const taken = new Set("TNWQRBOIJCADMGVZU");
+test("no command has a default shortcut: users pick their own", () => {
+  // Defaults clash with other extensions and with browser shortcuts (Firefox's own
+  // Ctrl+Shift+E/Y, for one), and a clash silently leaves the command unassigned.
   for (const [name, c] of Object.entries(manifest.commands)) {
-    if (!c.suggested_key) continue;
-    const m = c.suggested_key.default.match(/^Ctrl\+Shift\+([A-Z0-9])$/);
-    assert.ok(m, `${name}: ${c.suggested_key.default} is not Ctrl+Shift+<key>`);
-    assert.ok(!taken.has(m[1]), `${name}: Ctrl+Shift+${m[1]} clashes with a built-in shortcut`);
+    assert.equal(c.suggested_key, undefined, `${name} has a suggested_key`);
   }
 });
 

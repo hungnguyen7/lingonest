@@ -256,16 +256,16 @@ Firefox 128 or later (desktop). The release has `lingonest-firefox.xpi`, signed 
 Firefox checks for new versions itself and updates LingoNest, like any other add-on: no
 need to download the new release. Settings are kept.
 
-Shortcuts: Firefox keeps a default only if it is free. Check or change them at
-`about:addons` → ⚙ → **Manage Extension Shortcuts**.
+Shortcuts: none are set by default. Assign them at `about:addons` → ⚙ → **Manage Extension
+Shortcuts** (suggestions in the [README](../README.md#keyboard-shortcuts)).
 
 To try an unsigned build (e.g. from a clone): `cd extension && npm run pack`, then in
 `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** select
 `dist/firefox/manifest.json`. It stays only until Firefox restarts.
 
-**Shortcuts.** Chrome assigns the default shortcuts only when the extension is first
-installed, and skips any combination another extension already uses. Check them, or set
-your own, at `chrome://extensions/shortcuts` (Settings → **Change shortcuts**).
+**Shortcuts.** None are set by default, so LingoNest never takes a key another extension
+or the browser uses. Assign your own at `chrome://extensions/shortcuts` (Settings →
+**Change shortcuts**); the [README](../README.md#keyboard-shortcuts) lists the commands.
 
 **Work computers.** Managed Chrome may block Developer mode or extensions that do not
 come from the Chrome Web Store: check `chrome://policy` for `ExtensionDeveloperModeSettings`
@@ -289,8 +289,8 @@ you choose an action.
   ```
 
   Files dropped from a release stay behind in the folder but do no harm. Settings, styles and history are
-  kept: the extension id is fixed by the `key` in `manifest.json`, whatever the folder. Default shortcuts that changed apply only to a fresh install;
-  set them by hand at `chrome://extensions/shortcuts`.
+  kept: the extension id is fixed by the `key` in `manifest.json`, whatever the folder. Shortcuts you
+  assigned are kept.
 - **Server:** `git pull` in `server/`, then
   `docker compose up -d --build` (add `-f docker-compose.yml -f docker-compose.tunnel.yml`
   when you run the tunnel this way). `.env` and `data/` are kept.
