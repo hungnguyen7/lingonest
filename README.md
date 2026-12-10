@@ -62,7 +62,7 @@ sed -i "s/^API_TOKEN=.*/API_TOKEN=$(openssl rand -hex 32)/" .env
 docker compose up -d --build                      # CPU
 # docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build   # NVIDIA GPU
 
-docker compose exec ollama ollama pull qwen3:4b   # once, ~2.5 GB
+docker compose exec ollama ollama pull qwen3:4b-instruct   # once, ~2.5 GB
 curl http://127.0.0.1:8080/health                 # {"status":"ok"}
 ```
 
@@ -74,7 +74,9 @@ curl -s http://127.0.0.1:8080/v1/correct -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"text":"he go to school yesterday","stream":false}'
 ```
 
-To try another model: `docker compose exec ollama ollama pull gemma3:4b`, set `LLM_MODEL=gemma3:4b` and `LLM_NO_THINK=false` in `.env`, then `docker compose up -d`.
+To try another model: `docker compose exec ollama ollama pull gemma3:4b`, set `LLM_MODEL=gemma3:4b` in `.env`, then `docker compose up -d`.
+
+Use a non-thinking model. On CPU a thinking model spends minutes reasoning before every answer: the `qwen3:4b` tag is the thinking-only Qwen3-4B-Thinking-2507 and ignores `/no_think`, so pick `qwen3:4b-instruct`. `LLM_NO_THINK=true` appends `/no_think` to prompts, for hybrid models that still honour it.
 
 ### Expose through Cloudflare Tunnel
 
@@ -130,12 +132,12 @@ Run it inside the server container, where Ollama is reachable:
 ```bash
 cd lingonest/server
 docker compose exec ollama ollama pull gemma3:4b          # any extra model to compare
-docker compose exec lingonest python -m eval.run --models qwen3:4b,gemma3:4b --out /tmp/eval
+docker compose exec lingonest python -m eval.run --models qwen3:4b-instruct,gemma3:4b --out /tmp/eval
 docker compose cp lingonest:/tmp/eval ./eval/results/latest
 # open eval/results/latest/report.md
 ```
 
-Options: `--only translate,correct` to run some modes, `--no-think on|off|auto`, `--cases my-cases.jsonl`. Add your own real sentences to `cases.jsonl`: they are the best test of what you actually write. Run the eval again after every prompt or model change.
+Options: `--only translate,correct` to run some modes, `--no-think on|off` (default: the server's `LLM_NO_THINK`), `--cases my-cases.jsonl`. Add your own real sentences to `cases.jsonl`: they are the best test of what you actually write. Run the eval again after every prompt or model change.
 
 ## Development
 

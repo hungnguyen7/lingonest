@@ -121,3 +121,11 @@ def test_report_has_summary_per_model_and_case_sections():
     assert "### c1" in md
     assert "He went." in md
     assert 'missing "goes"' in md
+
+
+def test_no_think_follows_server_setting_unless_overridden():
+    from eval.run import resolve_no_think
+    assert resolve_no_think(None, {}) is False
+    assert resolve_no_think(None, {"LLM_NO_THINK": "true"}) is True
+    assert resolve_no_think("on", {}) is True
+    assert resolve_no_think("off", {"LLM_NO_THINK": "true"}) is False

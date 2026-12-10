@@ -246,3 +246,9 @@ def test_rewrite_accepts_every_preset_tone(tone):
     client, _ = make()
     r = client.post("/v1/rewrite", headers=AUTH, json={"text": "x", "tone": tone, "stream": False})
     assert r.status_code == 200
+
+
+def test_load_settings_defaults_to_non_thinking_model():
+    # The qwen3:4b tag is the thinking-only 2507 model and ignores /no_think.
+    s = load_settings({"API_TOKEN": "t"})
+    assert (s.llm_model, s.llm_no_think) == ("qwen3:4b-instruct", False)
