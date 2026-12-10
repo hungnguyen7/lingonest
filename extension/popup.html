@@ -19,6 +19,7 @@
     <div class="segmented" role="tablist">
       <button role="tab" data-tab="translate" data-icon="translate">Translate</button>
       <button role="tab" data-tab="correct" data-icon="spell">Fix grammar</button>
+      <button role="tab" data-tab="rewrite" data-icon="pen">Rewrite</button>
     </div>
 
     <div class="langbar" id="langRow">
@@ -29,6 +30,12 @@
         <option value="en">English</option>
         <option value="vi">Vietnamese</option>
       </select>
+    </div>
+
+    <div class="tonebar" id="toneRow" hidden>
+      <label for="tone">Tone</label>
+      <select id="tone" class="select"></select>
+      <span class="tone-hint" id="toneHint"></span>
     </div>
 
     <section class="card input-card">
@@ -84,6 +91,9 @@
 
   <script src="ui/icons.js"></script>
   <script src="lib/diff.js"></script>
+  <script src="lib/tones.js"></script>
+  <script src="lib/words.js"></script>
+  <script src="ui/lookup-card.js"></script>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

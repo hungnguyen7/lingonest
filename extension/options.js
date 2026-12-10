@@ -4,7 +4,11 @@ import { HISTORY_KEY } from "./lib/history.js";
 const { svg, hydrate } = globalThis.LingoIcons;
 const $ = (id) => document.getElementById(id);
 const fields = Object.keys(DEFAULTS);
-const COMMAND_LABELS = { translate: "Translate selection", correct: "Fix grammar of selection" };
+const COMMAND_LABELS = {
+  translate: "Translate selection",
+  correct: "Fix grammar of selection",
+  lookup: "Look up selected word",
+};
 
 const read = (k) => {
   const el = $(k);

@@ -49,6 +49,14 @@ header {
   transition: background .15s, color .15s;
 }
 .chip:hover { color: var(--accent-text); background: var(--accent-soft); }
+.tone {
+  height: 28px; padding: 0 26px 0 10px; appearance: none; cursor: pointer;
+  font-family: inherit; font-size: 12.5px; font-weight: 500; color: var(--text);
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 7px center;
+  border: 0; border-radius: 999px;
+}
+.tone:hover { color: var(--accent-text); }
+.tone:focus-visible { outline: none; box-shadow: var(--ring); }
 .badge {
   height: 20px; display: inline-flex; align-items: center; padding: 0 8px;
   font-size: 11px; font-weight: 600; border-radius: 999px;

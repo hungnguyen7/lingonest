@@ -38,3 +38,19 @@ test("flipLang swaps English and Vietnamese", () => {
   assert.equal(flipLang("en"), "vi");
   assert.equal(flipLang("vi"), "en");
 });
+
+test("rewrite sends text, tone and retry", () => {
+  assert.deepEqual(buildRequest({ mode: "rewrite", text: "hi", tone: "polite" }), {
+    path: "/v1/rewrite", body: { text: "hi", tone: "polite", retry: false },
+  });
+});
+
+test("rewrite defaults to formal tone", () => {
+  assert.equal(buildRequest({ mode: "rewrite", text: "hi" }).body.tone, "formal");
+});
+
+test("lookup sends word, context and auto target", () => {
+  assert.deepEqual(buildRequest({ mode: "lookup", text: "run", context: "She runs it." }), {
+    path: "/v1/lookup", body: { word: "run", context: "She runs it.", target: "auto" },
+  });
+});

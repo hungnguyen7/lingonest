@@ -30,3 +30,9 @@ test("keeps at most max entries", () => {
   for (let i = 0; i < 5; i++) list = addEntry(list, entry(String(i)), 3);
   assert.deepEqual(list.map((e) => e.text), ["4", "3", "2"]);
 });
+
+test("the same text rewritten in another tone is kept", () => {
+  const rw = (tone) => ({ mode: "rewrite", text: "a", result: "r", tone, at: 1 });
+  assert.equal(addEntry([rw("formal")], rw("casual")).length, 2);
+  assert.equal(addEntry([rw("formal")], rw("formal")).length, 1);
+});

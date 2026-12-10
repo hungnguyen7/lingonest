@@ -5,12 +5,17 @@ import { flipLang } from "./lib/request.js";
 const $ = (id) => document.getElementById(id);
 const { svg, hydrate } = globalThis.LingoIcons;
 const { diffWords, countChanges } = globalThis.LingoDiff;
+const { TONES, toneLabel } = globalThis.LingoTones;
+const { lookupWord } = globalThis.LingoWords;
+const Lookup = globalThis.LingoLookup;
 
 const LANG = { en: "English", vi: "Vietnamese" };
 const MODE = {
   translate: { run: "Translate", placeholder: "Type or paste text to translate" },
   correct: { run: "Fix grammar", placeholder: "Type or paste English text to check" },
+  rewrite: { run: "Rewrite", placeholder: "Type or paste text to rewrite" },
 };
+const tabOf = (mode) => (mode === "lookup" ? "translate" : mode);
 const DRAFT_KEY = "popupDraft";
 
 const state = {
@@ -23,10 +28,11 @@ const state = {
 
 // ---------- streaming ----------
 
-function request(msg, { onMeta, onDelta, onDone, onError }) {
+function request(msg, { onMeta, onDelta, onDone, onError, onLookup }) {
   const port = chrome.runtime.connect({ name: "lingonest" });
   port.onMessage.addListener((ev) => {
     if (ev.type === "meta") onMeta?.(ev);
+    else if (ev.type === "lookup") onLookup?.(ev.data);
     else if (ev.type === "delta") onDelta?.(ev.text);
     else if (ev.type === "done") { onDone?.(); port.disconnect(); }
     else if (ev.type === "error") { onError?.(ev); port.disconnect(); }
@@ -58,9 +64,10 @@ function setTab(tab) {
     b.setAttribute("aria-selected", String(b.dataset.tab === tab));
   }
   $("langRow").hidden = tab !== "translate";
+  $("toneRow").hidden = tab !== "rewrite";
   $("run").textContent = MODE[tab].run;
   $("input").placeholder = MODE[tab].placeholder;
-  if (state.last?.mode !== tab) clearOutput();
+  if (state.last && tabOf(state.last.mode) !== tab) clearOutput();
   updateSource();
   saveDraft();
 }
@@ -85,19 +92,26 @@ function setLoading() {
   $("changes").hidden = true;
 }
 
-function run({ retry = false, text = $("input").value, target = $("target").value } = {}) {
+function run({ retry = false, text = $("input").value, target = $("target").value,
+  tone = $("tone").value } = {}) {
   const mode = state.tab;
   if (!text.trim()) return $("input").focus();
   if (text.length > state.maxChars) return;
+  if (mode === "translate") {
+    const word = lookupWord(text);
+    if (word) return runLookup(word);
+  }
   cancelRunning();
   setLoading();
   $("outLabel").textContent = mode === "translate"
-    ? (target === "auto" ? "Translation" : LANG[target]) : "Corrected";
+    ? (target === "auto" ? "Translation" : LANG[target])
+    : mode === "rewrite" ? `Rewritten · ${toneLabel(tone)}` : "Corrected";
   $("run").disabled = true;
 
   let out = "", resolved = target;
   const msg = { mode, text, retry };
   if (mode === "translate") msg.target = target;
+  if (mode === "rewrite") msg.tone = tone;
 
   state.port = request(msg, {
     onMeta(ev) {
@@ -113,7 +127,29 @@ function run({ retry = false, text = $("input").value, target = $("target").valu
     onDone() {
       state.port = null;
       $("run").disabled = false;
-      showResult({ mode, text, result: out.trim(), target: resolved, auto: target === "auto" });
+      showResult({ mode, text, result: out.trim(), target: mode === "translate" ? resolved : undefined,
+        tone: mode === "rewrite" ? tone : undefined, auto: target === "auto" });
+    },
+    onError(ev) {
+      state.port = null;
+      $("run").disabled = false;
+      showError(ev.message, ev.needsSetup);
+    },
+  });
+}
+
+function runLookup(word) {
+  cancelRunning();
+  setLoading();
+  $("outLabel").textContent = "Dictionary";
+  $("run").disabled = true;
+  let data = null;
+  state.port = request({ mode: "lookup", text: word }, {
+    onLookup(d) { data = d; },
+    onDone() {
+      state.port = null;
+      $("run").disabled = false;
+      if (data) showResult({ mode: "lookup", text: word, result: Lookup.summary(data), data });
     },
     onError(ev) {
       state.port = null;
@@ -152,6 +188,16 @@ function showResult(entry) {
     badge.hidden = false;
     $("explain").hidden = n === 0;
     $("explain").disabled = false;
+  } else if (entry.mode === "lookup") {
+    $("outLabel").textContent = "Dictionary";
+    Lookup.render(result, entry.data, { svg, fallbackWord: entry.text });
+    badge.hidden = true;
+    $("explain").hidden = true;
+  } else if (entry.mode === "rewrite") {
+    $("outLabel").textContent = `Rewritten · ${toneLabel(entry.tone)}`;
+    result.textContent = entry.result;
+    badge.hidden = true;
+    $("explain").hidden = true;
   } else {
     $("outLabel").textContent = LANG[entry.target] || "Translation";
     result.textContent = entry.result;
@@ -252,8 +298,12 @@ async function renderHistory() {
     const li = document.createElement("li");
     li.innerHTML = '<div class="h-meta"><span class="badge"></span><span></span></div>'
       + '<div class="h-text"></div><div class="h-result"></div>';
-    li.querySelector(".badge").textContent = entry.mode === "translate"
-      ? `→ ${LANG[entry.target] || entry.target}` : "Grammar";
+    li.querySelector(".badge").textContent = {
+      translate: `→ ${LANG[entry.target] || entry.target}`,
+      correct: "Grammar",
+      rewrite: `Rewrite · ${toneLabel(entry.tone)}`,
+      lookup: "Dictionary",
+    }[entry.mode] || entry.mode;
     li.querySelector(".h-meta span:last-child").textContent = timeAgo(entry.at);
     li.querySelector(".h-text").textContent = entry.text;
     li.querySelector(".h-result").textContent = entry.result;
@@ -264,7 +314,8 @@ async function renderHistory() {
 
 function openEntry(entry) {
   showView("work");
-  setTab(entry.mode);
+  if (entry.mode === "rewrite" && entry.tone) $("tone").value = entry.tone;
+  setTab(tabOf(entry.mode));
   $("input").value = entry.text;
   if (entry.mode === "translate") $("target").value = entry.target || "auto";
   onInput();
@@ -314,7 +365,8 @@ function onInput() {
 
 function saveDraft() {
   chrome.storage.session.set({
-    [DRAFT_KEY]: { tab: state.tab, text: $("input").value, target: $("target").value },
+    [DRAFT_KEY]: { tab: state.tab, text: $("input").value, target: $("target").value,
+      tone: $("tone").value },
   });
 }
 
@@ -323,16 +375,36 @@ async function restoreDraft() {
   if (d) {
     $("input").value = d.text || "";
     $("target").value = d.target || "auto";
-    state.tab = d.tab || "translate";
+    $("tone").value = d.tone || "formal";
+    state.tab = MODE[d.tab] ? d.tab : "translate";
   }
+  updateToneHint();
   setTab(state.tab);
   updateCount();
   $("input").focus();
 }
 
+// ---------- tones ----------
+
+function fillTones() {
+  for (const t of TONES) {
+    const o = document.createElement("option");
+    o.value = t.id;
+    o.textContent = t.label;
+    $("tone").appendChild(o);
+  }
+  updateToneHint();
+}
+
+function updateToneHint() {
+  $("toneHint").textContent = TONES.find((t) => t.id === $("tone").value)?.hint || "";
+}
+
 // ---------- wiring ----------
 
+document.head.appendChild(Object.assign(document.createElement("style"), { textContent: Lookup.CSS }));
 hydrate();
+fillTones();
 for (const b of document.querySelectorAll("[data-tab]")) {
   b.addEventListener("click", () => { setTab(b.dataset.tab); $("input").focus(); });
 }
@@ -343,7 +415,9 @@ $("statusAction").addEventListener("click", () => chrome.runtime.openOptionsPage
 $("run").addEventListener("click", () => run());
 $("retry").addEventListener("click", () => {
   const last = state.last;
-  if (last) run({ retry: true, text: last.text, target: last.auto ? "auto" : last.target });
+  if (!last) return;
+  if (last.mode === "lookup") return runLookup(last.text);
+  run({ retry: true, text: last.text, target: last.auto ? "auto" : last.target, tone: last.tone });
 });
 $("explain").addEventListener("click", explain);
 $("swap").addEventListener("click", swap);
@@ -366,6 +440,11 @@ $("target").addEventListener("change", () => {
   saveDraft();
 });
 $("input").addEventListener("input", onInput);
+$("tone").addEventListener("change", () => {
+  updateToneHint();
+  if (state.last?.mode === "rewrite") clearOutput();
+  saveDraft();
+});
 $("input").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
 });

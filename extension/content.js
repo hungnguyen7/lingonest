@@ -3,12 +3,12 @@
   if (globalThis.__lingonestLoaded) return;
   globalThis.__lingonestLoaded = true;
 
-  const TITLES = { translate: "Translate", correct: "Fix grammar" };
+  const TITLES = { translate: "Translate", correct: "Fix grammar", rewrite: "Rewrite", lookup: "Dictionary" };
   const LANG = { en: "English", vi: "Vietnamese" };
   let current = null; // { host, port }
 
   chrome.runtime.onMessage.addListener((msg) => {
-    if (msg?.type === "lingonest:run") start(msg.mode);
+    if (msg?.type === "lingonest:run") start(msg.mode, msg.tone);
   });
 
   // ---------- selection capture & replacement ----------
@@ -31,6 +31,7 @@
       const start = field.selectionStart, end = field.selectionEnd;
       return {
         text: field.value.slice(start, end),
+        context: globalThis.LingoWords.extractSentence(field.value, start, end),
         rect: field.getBoundingClientRect(),
         replace(t) {
           field.focus();
@@ -50,6 +51,7 @@
     const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
     return {
       text: sel.toString(),
+      context: sentenceAround(range, el),
       rect: range.getBoundingClientRect(),
       replace: el?.isContentEditable
         ? (t) => {
@@ -62,21 +64,40 @@
     };
   }
 
+  // The sentence containing a DOM selection, for context-aware lookups.
+  function sentenceAround(range, el) {
+    const block = el?.closest("p, li, td, th, dd, blockquote, h1, h2, h3, h4, h5, h6, pre, div") || el;
+    if (!block) return "";
+    try {
+      const before = document.createRange();
+      before.selectNodeContents(block);
+      before.setEnd(range.startContainer, range.startOffset);
+      const start = before.toString().length;
+      const end = start + range.toString().length;
+      return globalThis.LingoWords.extractSentence(block.textContent, start, end);
+    } catch {
+      return "";
+    }
+  }
+
   // ---------- panel ----------
 
   const { svg } = globalThis.LingoIcons;
   const { diffWords, countChanges } = globalThis.LingoDiff;
   const flipLang = (lang) => (lang === "en" ? "vi" : "en");
+  const { TONES, toneLabel } = globalThis.LingoTones;
+  const { lookupWord } = globalThis.LingoWords;
   const SKELETON = '<div class="skeleton"><i></i><i></i><i></i></div>';
 
   // Streams one request through the background worker.
-  function request(msg, { onMeta, onDelta, onDone, onError }) {
+  function request(msg, { onMeta, onDelta, onDone, onError, onLookup }) {
     const port = chrome.runtime.connect({ name: "lingonest" });
     current.ports.add(port);
     // Our own disconnect() does not fire onDisconnect here, so untrack explicitly.
     const end = () => { port.disconnect(); current?.ports.delete(port); };
     port.onMessage.addListener((ev) => {
       if (ev.type === "meta") onMeta?.(ev);
+      else if (ev.type === "lookup") onLookup?.(ev.data);
       else if (ev.type === "delta") onDelta?.(ev.text);
       else if (ev.type === "done") { onDone?.(); end(); }
       else if (ev.type === "error") { onError?.(ev); end(); }
@@ -86,15 +107,43 @@
     return port;
   }
 
-  function start(mode) {
+  function start(mode, tone) {
     close();
     const selection = captureSelection();
+    // A single word gets a dictionary card; a sentence sent to "look up" is translated.
+    const word = selection ? lookupWord(selection.text) : null;
+    if (mode === "translate" && word) mode = "lookup";
+    else if (mode === "lookup" && !word) mode = "translate";
+
     const ui = buildPanel(mode, selection?.rect);
     if (!selection || !selection.text.trim()) {
       ui.showError("Select some text first.");
       return;
     }
-    run(ui, selection, { mode, text: selection.text });
+    if (mode === "lookup") return runLookup(ui, selection, word);
+    run(ui, selection, { mode, text: selection.text, tone: mode === "rewrite" ? (tone || "formal") : undefined });
+  }
+
+  function runLookup(ui, selection, word) {
+    for (const p of current.ports) p.disconnect();
+    current.ports.clear();
+    ui.reset("lookup");
+    let data = null;
+    request({ mode: "lookup", text: word, context: selection.context }, {
+      onLookup(d) { data = d; ui.showLookup(d, word); },
+      onError(ev) { ui.showError(ev.message, ev.needsSetup); },
+      onDone() {
+        if (!data) return;
+        ui.spacer();
+        ui.button("Translate instead", "translate", () =>
+          run(ui, selection, { mode: "translate", text: selection.text }), "ghost");
+        const copy = ui.iconButton("copy", "Copy meaning", async () => {
+          await navigator.clipboard.writeText(globalThis.LingoLookup.summary(data));
+          copy.innerHTML = svg("check");
+          copy.classList.add("done");
+        });
+      },
+    });
   }
 
   // Runs translate/correct and fills the panel. Called again for retry and flip.
@@ -102,6 +151,9 @@
     for (const p of current.ports) p.disconnect();
     current.ports.clear();
     ui.reset(req.mode);
+    if (req.mode === "rewrite") {
+      ui.setToneSelect(req.tone, (tone) => run(ui, selection, { ...req, tone, retry: false }));
+    }
     let result = "", target = req.target;
     request(req, {
       onMeta(ev) {
@@ -167,13 +219,14 @@
     const host = document.createElement("lingonest-panel");
     const root = host.attachShadow({ mode: "closed" });
     root.innerHTML = `
-      <style>${globalThis.LingoPanelCSS}</style>
+      <style>${globalThis.LingoPanelCSS}${globalThis.LingoLookup.CSS}</style>
       <div class="panel" role="dialog" aria-label="LingoNest">
         <header>
           <span class="logo">${svg("logo", 20)}</span>
           <span class="title"></span>
           <span class="badge" hidden></span>
           <button class="chip" hidden></button>
+          <select class="tone" aria-label="Tone" hidden></select>
           <button class="icon-btn x" title="Close (Esc)" aria-label="Close">${svg("close")}</button>
         </header>
         <div class="scroll"><div class="body"></div></div>
@@ -185,7 +238,14 @@
 
     const $ = (sel) => root.querySelector(sel);
     const panel = $(".panel"), scroll = $(".scroll"), body = $(".body"), footer = $("footer");
-    const title = $(".title"), badge = $(".badge"), chip = $(".chip");
+    const title = $(".title"), badge = $(".badge"), chip = $(".chip"), toneSelect = $(".tone");
+    for (const t of TONES) {
+      const o = document.createElement("option");
+      o.value = t.id;
+      o.textContent = t.label;
+      o.title = t.hint;
+      toneSelect.appendChild(o);
+    }
     $(".x").addEventListener("click", close);
     // Keep the page selection intact when clicking inside the panel.
     panel.addEventListener("mousedown", (e) => e.preventDefault());
@@ -202,6 +262,7 @@
         footer.hidden = true;
         chip.hidden = true;
         badge.hidden = true;
+        toneSelect.hidden = true;
         scroll.querySelector(".explain")?.remove();
       },
       setTitle(main, sub = "") {
@@ -225,6 +286,15 @@
         badge.className = n === 0 ? "badge ok" : "badge";
         badge.hidden = false;
         return n;
+      },
+      setToneSelect(tone, onChange) {
+        toneSelect.value = tone;
+        toneSelect.onchange = () => onChange(toneSelect.value);
+        toneSelect.hidden = false;
+      },
+      showLookup(data, word) {
+        body.className = "body";
+        globalThis.LingoLookup.render(body, data, { svg, fallbackWord: word });
       },
       setChip(iconHtml, label, onClick) {
         chip.innerHTML = iconHtml;

@@ -38,14 +38,16 @@ lingonest/
 
 - Translate EN ↔ VI (direction detected automatically, ⇄ to flip it)
 - Fix English grammar, shown as a word-level diff, with an on-demand **Explain** (Vietnamese or English)
+- **Rewrite** in a preset tone: Formal, Casual, Friendly, Polite, Concise, Confident, Simple, Academic
+- **Dictionary lookup** for single words: IPA, meaning *in the context of the sentence*, up to 3 senses with bilingual examples, pronunciation (browser text-to-speech). Selecting one word and choosing Translate shows the dictionary card automatically
 - **Retry** for a different wording
 - Replace the selection in place (inputs, textareas, Gmail/Slack-style editors)
 - DeepL-style **popup** (click the toolbar icon): type or paste text, `Ctrl+Enter` to run
 - **History** of the last 50 requests, stored only in the browser (can be turned off)
 - Streaming responses
-- Right-click menu and shortcuts: `Alt+Shift+T` translate, `Alt+Shift+G` fix grammar
+- Right-click menu (LingoNest → Translate / Look up / Fix grammar / Rewrite ▸ tone) and shortcuts: `Alt+Shift+T` translate, `Alt+Shift+G` fix grammar, `Alt+Shift+L` look up
 
-Planned: tone rewrite (formal / casual), glossary, Firefox.
+Planned: glossary, vocabulary notebook, Firefox.
 
 ## Server setup (home server, Docker)
 
@@ -106,10 +108,28 @@ All `/v1/*` endpoints require `Authorization: Bearer <API_TOKEN>`.
 | POST | `/v1/translate` | `{"text", "target": "auto"\|"en"\|"vi", "stream", "retry"}` | |
 | POST | `/v1/correct` | `{"text", "stream", "retry"}` | |
 | POST | `/v1/explain` | `{"text", "corrected", "lang": "vi"\|"en", "stream"}` | Explains each grammar fix |
+| POST | `/v1/rewrite` | `{"text", "tone", "stream", "retry"}` | `tone`: one of the presets in `/v1/info` |
+| POST | `/v1/lookup` | `{"word", "context", "target": "auto"\|"en"\|"vi"}` | JSON only (no streaming) |
 
 `stream` defaults to `true`. `retry: true` uses a higher temperature to get a different wording.
 
 With `stream: true` (default) the response is Server-Sent Events, each `data:` line a JSON object: `{"type":"meta","target":"vi"}` (translate only), `{"type":"delta","text":"..."}`, then `{"type":"done"}` or `{"type":"error","message":"..."}`. With `stream: false` the response is `{"result": "...", "target": "vi"}`.
+
+## Quality eval
+
+`server/eval/` runs a set of test sentences (`eval/cases.jsonl`) through one or more models using the server's own prompts, checks the outputs automatically (right language, no Chinese characters leaking in, expected keywords, correct sentences left unchanged, concise rewrites actually shorter, valid dictionary JSON) and writes a Markdown report with every output side by side plus timings.
+
+Run it inside the server container, where Ollama is reachable:
+
+```bash
+cd lingonest/server
+docker compose exec ollama ollama pull gemma3:4b          # any extra model to compare
+docker compose exec lingonest python -m eval.run --models qwen3:4b,gemma3:4b --out /tmp/eval
+docker compose cp lingonest:/tmp/eval ./eval/results/latest
+# open eval/results/latest/report.md
+```
+
+Options: `--only translate,correct` to run some modes, `--no-think on|off|auto`, `--cases my-cases.jsonl`. Add your own real sentences to `cases.jsonl`: they are the best test of what you actually write. Run the eval again after every prompt or model change.
 
 ## Development
 

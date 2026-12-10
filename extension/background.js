@@ -2,23 +2,31 @@ import { buildHeaders, loadSettings, originPattern } from "./lib/settings.js";
 import { createSSEParser } from "./lib/sse.js";
 import { buildRequest } from "./lib/request.js";
 import { HISTORY_KEY, addEntry } from "./lib/history.js";
+import "./lib/tones.js";
 
-const MENU = {
-  translate: "LingoNest: Translate",
-  correct: "LingoNest: Fix grammar",
-};
+const { TONES } = globalThis.LingoTones;
+
+const MODES = ["translate", "lookup", "correct", "rewrite"];
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await chrome.contextMenus.removeAll();
-  for (const [id, title] of Object.entries(MENU)) {
-    chrome.contextMenus.create({ id, title, contexts: ["selection", "editable"] });
+  const contexts = ["selection", "editable"];
+  chrome.contextMenus.create({ id: "root", title: "LingoNest", contexts });
+  chrome.contextMenus.create({ id: "translate", parentId: "root", title: "Translate", contexts });
+  chrome.contextMenus.create({ id: "lookup", parentId: "root", title: "Look up “%s”", contexts: ["selection"] });
+  chrome.contextMenus.create({ id: "correct", parentId: "root", title: "Fix grammar", contexts });
+  chrome.contextMenus.create({ id: "rewrite", parentId: "root", title: "Rewrite", contexts });
+  for (const t of TONES) {
+    chrome.contextMenus.create({ id: `rewrite:${t.id}`, parentId: "rewrite", title: t.label, contexts });
   }
   if (reason === "install") chrome.runtime.openOptionsPage();
 });
 
-chrome.contextMenus.onClicked.addListener((info, tab) =>
-  run(tab, info.menuItemId, info.frameId ?? 0));
-chrome.commands.onCommand.addListener((command, tab) => run(tab, command, 0));
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  const [mode, tone] = String(info.menuItemId).split(":");
+  run(tab, mode, info.frameId ?? 0, { tone });
+});
+chrome.commands.onCommand.addListener((command, tab) => run(tab, command, 0, {}));
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "lingonest:options") chrome.runtime.openOptionsPage();
@@ -48,14 +56,15 @@ async function serverInfo() {
   }
 }
 
-async function run(tab, mode, frameId) {
-  if (!tab?.id || !(mode in MENU)) return;
+async function run(tab, mode, frameId, { tone } = {}) {
+  if (!tab?.id || !MODES.includes(mode)) return;
   try {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [frameId] },
-      files: ["ui/icons.js", "ui/panel-styles.js", "lib/diff.js", "content.js"],
+      files: ["ui/icons.js", "ui/panel-styles.js", "ui/lookup-card.js",
+        "lib/diff.js", "lib/tones.js", "lib/words.js", "content.js"],
     });
-    await chrome.tabs.sendMessage(tab.id, { type: "lingonest:run", mode }, { frameId });
+    await chrome.tabs.sendMessage(tab.id, { type: "lingonest:run", mode, tone }, { frameId });
   } catch (e) {
     // chrome:// pages, the Web Store, PDF viewer, etc. do not allow scripts.
     console.warn("LingoNest cannot run on this page:", e.message);
@@ -100,6 +109,23 @@ async function stream(port, msg, signal) {
     if (!signal.aborted) send({ type: "error", message: `Cannot reach the server: ${e.message}` });
     return;
   }
+  if (msg.mode === "lookup") {
+    if (!res.ok) return send({ type: "error", message: await describeFailure(res) });
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      return send({ type: "error", message: "The server returned an invalid dictionary entry." });
+    }
+    send({ type: "lookup", data });
+    send({ type: "done" });
+    if (s.historyEnabled) {
+      const first = data.senses?.[0];
+      saveHistory({ mode: "lookup", text: msg.text, result: data.in_context || first?.meaning || "",
+        data, at: Date.now() });
+    }
+    return;
+  }
   if (!res.ok || !res.headers.get("content-type")?.startsWith("text/event-stream")) {
     return send({ type: "error", message: await describeFailure(res) });
   }
@@ -109,7 +135,8 @@ async function stream(port, msg, signal) {
     if (ev.type === "meta") target = ev.target;
     if (ev.type === "delta") result += ev.text;
     if (ev.type === "done" && s.historyEnabled && msg.mode !== "explain") {
-      saveHistory({ mode: msg.mode, text: msg.text, result: result.trim(), target, at: Date.now() });
+      saveHistory({ mode: msg.mode, text: msg.text, result: result.trim(), target,
+        tone: msg.mode === "rewrite" ? (msg.tone || "formal") : undefined, at: Date.now() });
     }
     send(ev);
   });

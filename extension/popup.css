@@ -15,7 +15,7 @@ main { padding: 12px 14px 14px; }
 
 /* ---------- segmented control ---------- */
 .segmented {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
   padding: 3px; margin-bottom: 10px;
   background: var(--surface-2); border-radius: var(--r);
 }
@@ -43,6 +43,12 @@ main { padding: 12px 14px 14px; }
 }
 .lang-from b { color: var(--text); font-weight: 500; }
 .langbar .select { width: 100%; }
+
+/* ---------- tone bar ---------- */
+.tonebar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tonebar label { font-weight: 500; color: var(--text-2); }
+.tonebar .select { min-width: 132px; }
+.tone-hint { font-size: 12px; color: var(--text-3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* ---------- cards ---------- */
 .card {

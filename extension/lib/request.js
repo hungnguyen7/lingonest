@@ -1,6 +1,10 @@
 // Maps a UI request to the server endpoint and JSON body.
-export function buildRequest({ mode, text, target, retry, corrected, lang }) {
+export function buildRequest({ mode, text, target, retry, corrected, lang, tone, context }) {
   switch (mode) {
+    case "rewrite":
+      return { path: "/v1/rewrite", body: { text, tone: tone || "formal", retry: !!retry } };
+    case "lookup":
+      return { path: "/v1/lookup", body: { word: text, context: context || "", target: target || "auto" } };
     case "translate":
       return { path: "/v1/translate", body: { text, target: target || "auto", retry: !!retry } };
     case "correct":
