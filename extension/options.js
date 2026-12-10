@@ -1,49 +1,119 @@
-import { DEFAULTS, buildHeaders, loadSettings, normalizeServerUrl, originPattern } from "./lib/settings.js";
+import { DEFAULTS, loadSettings, normalizeServerUrl, originPattern } from "./lib/settings.js";
+import { HISTORY_KEY } from "./lib/history.js";
 
-const form = document.getElementById("form");
-const status = document.getElementById("status");
+const { svg, hydrate } = globalThis.LingoIcons;
+const $ = (id) => document.getElementById(id);
 const fields = Object.keys(DEFAULTS);
-
-const show = (text, cls = "") => { status.textContent = text; status.className = cls; };
+const COMMAND_LABELS = { translate: "Translate selection", correct: "Fix grammar of selection" };
 
 const read = (k) => {
-  const el = document.getElementById(k);
+  const el = $(k);
   return el.type === "checkbox" ? el.checked : el.value.trim();
 };
 const write = (k, v) => {
-  const el = document.getElementById(k);
+  const el = $(k);
   if (el.type === "checkbox") el.checked = v; else el.value = v;
 };
 
+function showStatus(kind, icon, html) {
+  const box = $("status");
+  box.className = `status ${kind}`;
+  box.innerHTML = `${svg(icon)}<div>${html}</div>`;
+  box.hidden = false;
+}
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// ---------- load ----------
+
+hydrate();
+$("version").textContent = `v${chrome.runtime.getManifest().version}`;
+
 loadSettings().then((s) => {
   for (const k of fields) write(k, s[k]);
+  if (s.cfClientId) $("cfDetails").open = true;
 });
 
-form.addEventListener("submit", async (e) => {
+chrome.commands.getAll().then((commands) => {
+  const ul = $("shortcuts");
+  for (const c of commands) {
+    if (!COMMAND_LABELS[c.name]) continue;
+    const li = document.createElement("li");
+    li.innerHTML = "<span></span>";
+    li.firstChild.textContent = COMMAND_LABELS[c.name];
+    const keys = document.createElement("span");
+    if (c.shortcut) {
+      keys.className = "keys";
+      for (const k of c.shortcut.split("+")) {
+        const kbd = document.createElement("kbd");
+        kbd.textContent = k;
+        keys.appendChild(kbd);
+      }
+    } else {
+      keys.className = "unset";
+      keys.textContent = "Not set";
+    }
+    li.appendChild(keys);
+    ul.appendChild(li);
+  }
+});
+
+// ---------- interactions ----------
+
+$("revealToken").addEventListener("click", () => {
+  const input = $("apiToken");
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  $("revealToken").innerHTML = svg(show ? "eyeOff" : "eye");
+  $("revealToken").setAttribute("aria-label", show ? "Hide token" : "Show token");
+});
+
+$("editShortcuts").addEventListener("click", () =>
+  chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
+
+$("clearHistory").addEventListener("click", async () => {
+  await chrome.storage.local.remove(HISTORY_KEY);
+  $("saveNote").textContent = "History cleared.";
+});
+
+// Preferences save immediately; server fields save with the button.
+for (const k of ["explainLang", "historyEnabled"]) {
+  $(k).addEventListener("change", async () => {
+    await chrome.storage.local.set({ [k]: read(k) });
+    $("saveNote").textContent = "Preferences saved.";
+  });
+}
+
+$("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const s = Object.fromEntries(fields.map((k) => [k, read(k)]));
+  if (!s.serverUrl || !s.apiToken) {
+    return showStatus("err", "alert", "Enter the server URL and the API token.");
+  }
   try {
     s.serverUrl = normalizeServerUrl(s.serverUrl);
   } catch (err) {
-    return show(err.message, "err");
+    return showStatus("err", "alert", escapeHtml(err.message));
   }
 
-  // Must be called directly in the click handler (user gesture), before other awaits.
+  // Must be called directly in the submit handler (user gesture), before other awaits.
   const granted = await chrome.permissions.request({ origins: [originPattern(s.serverUrl)] });
-  if (!granted) return show("Permission denied: LingoNest needs access to the server URL.", "err");
+  if (!granted) {
+    return showStatus("err", "alert", "Permission denied: LingoNest needs access to the server URL.");
+  }
 
   await chrome.storage.local.set(s);
-  document.getElementById("serverUrl").value = s.serverUrl;
-  show("Saved. Testing connection…");
+  write("serverUrl", s.serverUrl);
+  $("save").disabled = true;
+  showStatus("busy", "server", "Saved. Testing connection…");
 
-  try {
-    const res = await fetch(`${s.serverUrl}/v1/info`, { headers: buildHeaders(s), redirect: "manual" });
-    if (res.type === "opaqueredirect") throw new Error("Redirected: Cloudflare Access is probably on, set the service token.");
-    if (res.status === 401) throw new Error("Invalid API token.");
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const info = await res.json();
-    show(`Connected ✓\nModel: ${info.model} · Server v${info.version} · Max ${info.max_input_chars} chars`, "ok");
-  } catch (err) {
-    show(`Saved, but the connection test failed: ${err.message}`, "err");
+  const info = await chrome.runtime.sendMessage({ type: "lingonest:info" });
+  $("save").disabled = false;
+  if (info?.ok) {
+    showStatus("ok", "check",
+      `<b>Connected.</b> Model <b>${escapeHtml(info.model)}</b> · server v${escapeHtml(info.version)}`
+      + ` · up to ${Number(info.max_input_chars).toLocaleString()} characters`);
+  } else {
+    showStatus("err", "alert", `<b>Saved, but the connection failed.</b> ${escapeHtml(info?.message || "Unknown error")}`);
   }
 });

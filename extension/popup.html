@@ -3,55 +3,86 @@
 <head>
   <meta charset="utf-8">
   <title>LingoNest</title>
+  <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <nav>
-    <div class="tabs" role="tablist">
-      <button role="tab" data-tab="translate">Translate</button>
-      <button role="tab" data-tab="correct">Fix grammar</button>
-      <button role="tab" data-tab="history">History</button>
+  <header class="topbar">
+    <div class="brand"><span data-icon="logo" data-icon-size="22"></span>LingoNest</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="historyBtn" data-icon="history" data-tip="History" aria-label="History"></button>
+      <button class="icon-btn" id="settings" data-icon="settings" data-tip="Settings" data-tip-pos="end" aria-label="Settings"></button>
     </div>
-    <button id="settings" class="icon" title="Settings" aria-label="Settings">⚙</button>
-  </nav>
+  </header>
 
-  <section id="work">
-    <div class="row" id="langRow">
-      <label for="target">To</label>
-      <select id="target">
-        <option value="auto">Auto (EN ⇄ VI)</option>
+  <main id="work">
+    <div class="segmented" role="tablist">
+      <button role="tab" data-tab="translate" data-icon="translate">Translate</button>
+      <button role="tab" data-tab="correct" data-icon="spell">Fix grammar</button>
+    </div>
+
+    <div class="langbar" id="langRow">
+      <div class="lang-from" id="sourceLang">Detect language</div>
+      <button class="icon-btn" id="swap" data-icon="swap" data-tip="Swap languages" aria-label="Swap languages"></button>
+      <select id="target" class="select" aria-label="Translate to">
+        <option value="auto">Auto · EN ⇄ VI</option>
         <option value="en">English</option>
         <option value="vi">Vietnamese</option>
       </select>
-      <button id="swap" class="ghost" title="Swap: translate the result back" disabled>⇄ Swap</button>
     </div>
-    <textarea id="input" rows="5" placeholder="Type or paste text…" spellcheck="false"></textarea>
-    <div class="row between">
-      <small id="count" class="muted"></small>
-      <span>
-        <small class="muted">Ctrl+Enter</small>
-        <button id="run" class="primary">Translate</button>
-      </span>
-    </div>
-    <div id="output" hidden>
-      <div id="result" class="box"></div>
-      <div id="explanation" class="box explain" hidden></div>
-      <div class="row end" id="actions">
-        <button id="explain" hidden>Explain</button>
-        <button id="retry">Retry</button>
-        <button id="copy">Copy</button>
+
+    <section class="card input-card">
+      <textarea id="input" class="textarea-plain" spellcheck="false"></textarea>
+      <div class="card-foot">
+        <button class="icon-btn" id="clear" data-icon="close" data-tip="Clear" aria-label="Clear" hidden></button>
+        <span class="count" id="count"></span>
+        <span class="spacer"></span>
+        <span class="hint"><kbd>Ctrl</kbd><kbd>↵</kbd></span>
+        <button class="btn primary" id="run"></button>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="historyView" hidden>
-    <div class="row between">
-      <small id="historyNote" class="muted"></small>
-      <button id="clearHistory" class="ghost">Clear</button>
-    </div>
-    <ul id="historyList"></ul>
-  </section>
+    <section class="card output-card" id="output" hidden>
+      <div class="out-head">
+        <span id="outLabel"></span>
+        <span class="badge" id="changes" hidden></span>
+      </div>
+      <div class="out-body" id="result"></div>
+      <div class="explain" id="explanation" hidden>
+        <div class="explain-head"><span data-icon="bulb" data-icon-size="14"></span>Why these changes</div>
+        <div id="explainText"></div>
+      </div>
+      <div class="card-foot" id="actions">
+        <button class="btn ghost sm" id="explain" data-icon="bulb">Explain</button>
+        <span class="spacer"></span>
+        <button class="icon-btn" id="retry" data-icon="retry" data-tip="Try again" data-tip-pos="top" aria-label="Try again"></button>
+        <button class="icon-btn" id="copy" data-icon="copy" data-tip="Copy" data-tip-pos="top" aria-label="Copy"></button>
+      </div>
+    </section>
+  </main>
 
+  <main id="historyView" hidden>
+    <div class="view-head">
+      <button class="icon-btn" id="back" data-icon="back" aria-label="Back"></button>
+      <h2>History</h2>
+      <span class="spacer"></span>
+      <button class="btn ghost sm danger" id="clearHistory" data-icon="trash">Clear all</button>
+    </div>
+    <ul class="history" id="historyList"></ul>
+    <div class="empty" id="historyEmpty" hidden>
+      <span data-icon="history" data-icon-size="28"></span>
+      <p id="historyNote"></p>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">Connecting…</span>
+    <span class="spacer"></span>
+    <button class="link" id="statusAction" hidden>Set up</button>
+  </footer>
+
+  <script src="ui/icons.js"></script>
   <script src="lib/diff.js"></script>
   <script type="module" src="popup.js"></script>
 </body>

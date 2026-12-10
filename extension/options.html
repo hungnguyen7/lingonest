@@ -3,73 +3,107 @@
 <head>
   <meta charset="utf-8">
   <title>LingoNest settings</title>
-  <style>
-    :root { color-scheme: light dark; }
-    body { font: 14px/1.5 system-ui, sans-serif; max-width: 560px; margin: 32px auto; padding: 0 16px; }
-    h1 { font-size: 20px; margin-bottom: 4px; }
-    p.hint { margin-top: 0; opacity: .7; }
-    fieldset { border: 1px solid #8884; border-radius: 8px; margin: 16px 0; padding: 12px 16px; }
-    legend { font-weight: 600; padding: 0 4px; }
-    label { display: block; margin: 10px 0 4px; font-weight: 500; }
-    select { font: inherit; padding: 4px 6px; border-radius: 6px; }
-    label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin-top: 14px; }
-    label.check input { width: auto; }
-    input:not([type=checkbox]) { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border-radius: 6px;
-      border: 1px solid #8886; }
-    small { opacity: .7; }
-    button { font: inherit; padding: 6px 16px; border-radius: 6px; border: 0; background: #1f6feb;
-      color: #fff; cursor: pointer; }
-    #status { margin-top: 12px; white-space: pre-wrap; }
-    .ok { color: #1a7f37; } .err { color: #cf222e; }
-    kbd { border: 1px solid #8886; border-radius: 4px; padding: 0 4px; font-size: 12px; }
-  </style>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <h1>LingoNest</h1>
-  <p class="hint">Translate and fix English grammar with your own server.</p>
+  <div class="page">
+    <header class="hero">
+      <span data-icon="logo" data-icon-size="40"></span>
+      <div>
+        <h1>LingoNest</h1>
+        <p>Translate and fix English grammar with your own server.</p>
+      </div>
+      <span class="spacer"></span>
+      <span class="version" id="version"></span>
+    </header>
 
-  <form id="form">
-    <fieldset>
-      <legend>Server</legend>
-      <label for="serverUrl">Server URL</label>
-      <input id="serverUrl" type="url" placeholder="https://lingonest.example.com" required>
-      <label for="apiToken">API token</label>
-      <input id="apiToken" type="password" autocomplete="off" required>
-      <small>The <code>API_TOKEN</code> from the server's <code>.env</code>.</small>
-    </fieldset>
+    <form id="form" novalidate>
+      <section class="card">
+        <div class="card-head">
+          <span class="card-icon" data-icon="server"></span>
+          <div><h2>Server connection</h2><p>Where your LingoNest server runs.</p></div>
+        </div>
+        <div class="field">
+          <label for="serverUrl">Server URL</label>
+          <input id="serverUrl" class="input" type="url" placeholder="https://lingonest.example.com" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="apiToken">API token</label>
+          <div class="input-wrap">
+            <input id="apiToken" class="input" type="password" autocomplete="off" spellcheck="false" required>
+            <button type="button" class="icon-btn reveal" id="revealToken" data-icon="eye" aria-label="Show token"></button>
+          </div>
+          <small>The <code>API_TOKEN</code> value from the server's <code>.env</code> file.</small>
+        </div>
+        <div class="status" id="status" role="status" hidden></div>
+      </section>
 
-    <fieldset>
-      <legend>Cloudflare Access (optional)</legend>
-      <label for="cfClientId">Service token Client ID</label>
-      <input id="cfClientId" autocomplete="off">
-      <label for="cfClientSecret">Service token Client Secret</label>
-      <input id="cfClientSecret" type="password" autocomplete="off">
-      <small>Only needed if the hostname is protected by Cloudflare Access.</small>
-    </fieldset>
+      <section class="card">
+        <details id="cfDetails">
+          <summary class="card-head">
+            <span class="card-icon" data-icon="shield"></span>
+            <div><h2>Cloudflare Access <span class="optional">Optional</span></h2>
+              <p>Only if the hostname is protected by a Cloudflare Access service token.</p></div>
+          </summary>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfClientId">Client ID</label>
+              <input id="cfClientId" class="input" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="cfClientSecret">Client secret</label>
+              <input id="cfClientSecret" class="input" type="password" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+        </details>
+      </section>
 
-    <fieldset>
-      <legend>Preferences</legend>
-      <label for="explainLang">Explain grammar fixes in</label>
-      <select id="explainLang">
-        <option value="vi">Vietnamese</option>
-        <option value="en">English</option>
-      </select>
-      <label class="check"><input id="historyEnabled" type="checkbox"> Keep history of recent requests</label>
-      <small>Stored only in this browser (last 50 items). View or clear it in the popup.</small>
-    </fieldset>
+      <section class="card">
+        <div class="card-head">
+          <span class="card-icon" data-icon="sliders"></span>
+          <div><h2>Preferences</h2></div>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-title">Explain grammar fixes in</div>
+            <div class="row-desc">Language used by the Explain button.</div>
+          </div>
+          <select id="explainLang" class="select">
+            <option value="vi">Vietnamese</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-title">Keep history</div>
+            <div class="row-desc">The last 50 requests, stored only in this browser.</div>
+          </div>
+          <span class="row-actions">
+            <button type="button" class="btn ghost sm danger" id="clearHistory" data-icon="trash">Clear</button>
+            <label class="switch"><input id="historyEnabled" type="checkbox"><span></span><b class="sr">Keep history</b></label>
+          </span>
+        </div>
+      </section>
 
-    <button type="submit">Save &amp; test connection</button>
-    <div id="status" role="status"></div>
-  </form>
+      <section class="card">
+        <div class="card-head">
+          <span class="card-icon" data-icon="keyboard"></span>
+          <div><h2>How to use</h2><p>Select text on any page, then right-click → <b>LingoNest</b>, or use a shortcut.</p></div>
+        </div>
+        <ul class="shortcuts" id="shortcuts"></ul>
+        <button type="button" class="btn ghost sm" id="editShortcuts">Change shortcuts</button>
+      </section>
 
-  <fieldset>
-    <legend>How to use</legend>
-    Click the LingoNest icon to type or paste text, or select text on a page, then right-click → <b>LingoNest: Translate</b> or <b>LingoNest: Fix grammar</b>.<br>
-    Shortcuts: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> translate,
-    <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> fix grammar
-    (change them at <code>chrome://extensions/shortcuts</code>).
-  </fieldset>
+      <div class="savebar">
+        <span class="muted" id="saveNote"></span>
+        <span class="spacer"></span>
+        <button type="submit" class="btn primary" id="save">Save &amp; test connection</button>
+      </div>
+    </form>
+  </div>
 
+  <script src="ui/icons.js"></script>
   <script type="module" src="options.js"></script>
 </body>
 </html>

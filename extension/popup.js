@@ -3,14 +3,22 @@ import { loadSettings } from "./lib/settings.js";
 import { flipLang } from "./lib/request.js";
 
 const $ = (id) => document.getElementById(id);
+const { svg, hydrate } = globalThis.LingoIcons;
+const { diffWords, countChanges } = globalThis.LingoDiff;
+
 const LANG = { en: "English", vi: "Vietnamese" };
-const RUN_LABEL = { translate: "Translate", correct: "Fix grammar" };
+const MODE = {
+  translate: { run: "Translate", placeholder: "Type or paste text to translate" },
+  correct: { run: "Fix grammar", placeholder: "Type or paste English text to check" },
+};
 const DRAFT_KEY = "popupDraft";
 
 const state = {
   tab: "translate",
+  view: "work",
   port: null,
-  last: null, // { mode, text, result, target }
+  maxChars: 5000,
+  last: null, // { mode, text, result, target, auto }
 };
 
 // ---------- streaming ----------
@@ -30,23 +38,31 @@ function request(msg, { onMeta, onDelta, onDone, onError }) {
 function cancelRunning() {
   state.port?.disconnect();
   state.port = null;
+  $("run").disabled = false;
 }
 
-// ---------- tabs ----------
+// ---------- views & tabs ----------
+
+function showView(view) {
+  state.view = view;
+  $("work").hidden = view !== "work";
+  $("historyView").hidden = view !== "history";
+  $("historyBtn").classList.toggle("active", view === "history");
+  if (view === "history") renderHistory();
+  else $("input").focus();
+}
 
 function setTab(tab) {
   state.tab = tab;
   for (const b of document.querySelectorAll("[data-tab]")) {
     b.setAttribute("aria-selected", String(b.dataset.tab === tab));
   }
-  $("work").hidden = tab === "history";
-  $("historyView").hidden = tab !== "history";
-  if (tab === "history") return renderHistory();
   $("langRow").hidden = tab !== "translate";
-  $("run").textContent = RUN_LABEL[tab];
+  $("run").textContent = MODE[tab].run;
+  $("input").placeholder = MODE[tab].placeholder;
   if (state.last?.mode !== tab) clearOutput();
+  updateSource();
   saveDraft();
-  $("input").focus();
 }
 
 // ---------- run ----------
@@ -55,21 +71,28 @@ function clearOutput() {
   cancelRunning();
   state.last = null;
   $("output").hidden = true;
+  updateSource();
+  updateSwap();
+}
+
+function setLoading() {
+  const result = $("result");
+  result.className = "out-body";
+  result.innerHTML = '<div class="skeleton"><i></i><i></i><i></i></div>';
+  $("output").hidden = false;
   $("explanation").hidden = true;
-  $("swap").disabled = true;
+  $("actions").hidden = true;
+  $("changes").hidden = true;
 }
 
 function run({ retry = false, text = $("input").value, target = $("target").value } = {}) {
   const mode = state.tab;
   if (!text.trim()) return $("input").focus();
+  if (text.length > state.maxChars) return;
   cancelRunning();
-
-  const result = $("result");
-  result.className = "box";
-  result.innerHTML = '<span class="muted">Working…</span>';
-  $("output").hidden = false;
-  $("explanation").hidden = true;
-  $("actions").hidden = true;
+  setLoading();
+  $("outLabel").textContent = mode === "translate"
+    ? (target === "auto" ? "Translation" : LANG[target]) : "Corrected";
   $("run").disabled = true;
 
   let out = "", resolved = target;
@@ -77,18 +100,25 @@ function run({ retry = false, text = $("input").value, target = $("target").valu
   if (mode === "translate") msg.target = target;
 
   state.port = request(msg, {
-    onMeta(ev) { resolved = ev.target; },
-    onDelta(t) { out += t; result.textContent = out; },
+    onMeta(ev) {
+      resolved = ev.target;
+      $("outLabel").textContent = LANG[resolved] || resolved;
+    },
+    onDelta(t) {
+      out += t;
+      const result = $("result");
+      result.classList.add("streaming");
+      result.textContent = out;
+    },
     onDone() {
-      out = out.trim();
-      showResult({ mode, text, result: out, target: resolved });
-      $("run").disabled = false;
       state.port = null;
+      $("run").disabled = false;
+      showResult({ mode, text, result: out.trim(), target: resolved, auto: target === "auto" });
     },
     onError(ev) {
-      showError(ev.message, ev.needsSetup);
-      $("run").disabled = false;
       state.port = null;
+      $("run").disabled = false;
+      showError(ev.message, ev.needsSetup);
     },
   });
 }
@@ -96,79 +126,110 @@ function run({ retry = false, text = $("input").value, target = $("target").valu
 function showResult(entry) {
   state.last = entry;
   const result = $("result");
-  result.className = "box";
+  result.className = "out-body";
   $("output").hidden = false;
   $("explanation").hidden = true;
+  $("copy").innerHTML = svg("copy");
+  $("copy").classList.remove("done");
+
+  const badge = $("changes");
   if (entry.mode === "correct") {
-    renderDiff(result, entry.text.trim(), entry.result);
+    $("outLabel").textContent = "Corrected";
+    const original = entry.text.trim();
+    const segments = diffWords(original, entry.result);
+    const n = countChanges(segments);
+    result.innerHTML = "";
+    if (n === 0) {
+      result.insertAdjacentHTML("beforeend", `<div class="note">${svg("check", 14)}Looks good, no issues found.</div>`);
+    }
+    for (const seg of segments) {
+      const node = document.createElement(seg.op === "eq" ? "span" : seg.op);
+      node.textContent = seg.text;
+      result.appendChild(node);
+    }
+    badge.textContent = n === 0 ? "No issues" : `${n} change${n === 1 ? "" : "s"}`;
+    badge.className = n === 0 ? "badge ok" : "badge";
+    badge.hidden = false;
+    $("explain").hidden = n === 0;
+    $("explain").disabled = false;
   } else {
+    $("outLabel").textContent = LANG[entry.target] || "Translation";
     result.textContent = entry.result;
+    badge.hidden = true;
+    $("explain").hidden = true;
   }
-  const changed = entry.result !== entry.text.trim();
-  $("explain").hidden = entry.mode !== "correct" || !changed;
-  $("explain").disabled = false;
-  $("swap").disabled = entry.mode !== "translate" || !entry.target;
-  $("swap").title = entry.target
-    ? `Translate the result back to ${LANG[flipLang(entry.target)]}` : "";
-  $("copy").textContent = "Copy";
   $("actions").hidden = false;
+  updateSource();
+  updateSwap();
 }
 
 function showError(message, needsSetup) {
   const result = $("result");
-  result.className = "box error";
-  result.textContent = message;
-  $("actions").hidden = true;
+  result.className = "out-body";
+  result.innerHTML = `<div class="error-box">${svg("alert")}<div></div></div>`;
+  result.querySelector(".error-box div").textContent = message;
   if (needsSetup) {
     const b = document.createElement("button");
+    b.className = "btn sm";
+    b.style.marginTop = "8px";
     b.textContent = "Open settings";
-    b.className = "primary";
-    b.style.marginLeft = "8px";
     b.onclick = () => chrome.runtime.openOptionsPage();
-    result.appendChild(b);
+    result.querySelector(".error-box div").appendChild(document.createElement("br"));
+    result.querySelector(".error-box div").appendChild(b);
   }
-}
-
-function renderDiff(el, original, corrected) {
-  el.innerHTML = "";
-  if (original === corrected) {
-    const ok = document.createElement("div");
-    ok.className = "muted";
-    ok.textContent = "No issues found ✓";
-    el.appendChild(ok);
-  }
-  for (const seg of globalThis.LingoDiff.diffWords(original, corrected)) {
-    const node = document.createElement(seg.op === "eq" ? "span" : seg.op);
-    node.textContent = seg.text;
-    el.appendChild(node);
-  }
+  $("actions").hidden = true;
+  $("changes").hidden = true;
 }
 
 function explain() {
   const last = state.last;
   if (!last) return;
-  const box = $("explanation");
+  const box = $("explanation"), text = $("explainText");
   box.hidden = false;
-  box.className = "box explain";
-  box.textContent = "Explaining…";
+  text.className = "";
+  text.innerHTML = '<div class="skeleton"><i></i><i></i></div>';
   $("explain").disabled = true;
-  let text = "";
+  let out = "";
   request({ mode: "explain", text: last.text.trim(), corrected: last.result }, {
-    onDelta(t) { text += t; box.textContent = text; },
-    onDone() { if (!text.trim()) box.textContent = "No explanation returned."; },
-    onError(ev) { box.className = "box explain error"; box.textContent = ev.message; },
+    onDelta(t) { out += t; text.className = "streaming"; text.textContent = out; },
+    onDone() { text.className = ""; if (!out.trim()) text.textContent = "No explanation returned."; },
+    onError(ev) { text.className = ""; text.textContent = ev.message; },
   });
+}
+
+// ---------- language bar ----------
+
+function updateSource() {
+  const el = $("sourceLang");
+  const last = state.last;
+  if (last?.mode === "translate" && last.target) {
+    const src = LANG[flipLang(last.target)];
+    el.innerHTML = last.auto ? `<b></b>&nbsp;· detected` : "<b></b>";
+    el.querySelector("b").textContent = src;
+  } else {
+    const t = $("target").value;
+    el.textContent = t === "auto" ? "Detect language" : LANG[flipLang(t)];
+  }
+}
+
+function updateSwap() {
+  const last = state.last;
+  $("swap").disabled = !(last?.mode === "translate" && last.target) && $("target").value === "auto";
 }
 
 function swap() {
   const last = state.last;
-  if (!last?.target) return;
-  const target = flipLang(last.target);
-  $("input").value = last.result;
-  $("target").value = target;
-  updateCount();
-  saveDraft();
-  run({ text: last.result, target });
+  if (last?.mode === "translate" && last.target) {
+    const target = flipLang(last.target);
+    $("input").value = last.result;
+    $("target").value = target;
+    onInput();
+    run({ text: last.result, target });
+  } else if ($("target").value !== "auto") {
+    $("target").value = flipLang($("target").value);
+    updateSource();
+    saveDraft();
+  }
 }
 
 // ---------- history ----------
@@ -178,55 +239,82 @@ async function renderHistory() {
     chrome.storage.local.get(HISTORY_KEY),
     loadSettings(),
   ]);
+  $("clearHistory").hidden = list.length === 0;
+  $("historyEmpty").hidden = list.length > 0;
   $("historyNote").textContent = settings.historyEnabled
-    ? `${list.length} recent item${list.length === 1 ? "" : "s"}`
-    : "History is off (turn it on in settings).";
-  $("clearHistory").disabled = list.length === 0;
+    ? "Your recent translations and corrections will appear here."
+    : "History is turned off. You can enable it in Settings.";
+  hydrate($("historyEmpty"));
 
   const ul = $("historyList");
   ul.innerHTML = "";
   for (const entry of list) {
     const li = document.createElement("li");
-    const label = entry.mode === "translate"
-      ? `Translate → ${LANG[entry.target] || entry.target}` : "Fix grammar";
-    li.innerHTML = '<div class="h-meta"></div><div class="h-text"></div><div class="h-result"></div>';
-    li.querySelector(".h-meta").textContent = `${label} · ${timeAgo(entry.at)}`;
+    li.innerHTML = '<div class="h-meta"><span class="badge"></span><span></span></div>'
+      + '<div class="h-text"></div><div class="h-result"></div>';
+    li.querySelector(".badge").textContent = entry.mode === "translate"
+      ? `→ ${LANG[entry.target] || entry.target}` : "Grammar";
+    li.querySelector(".h-meta span:last-child").textContent = timeAgo(entry.at);
     li.querySelector(".h-text").textContent = entry.text;
     li.querySelector(".h-result").textContent = entry.result;
-    li.title = "Open";
     li.onclick = () => openEntry(entry);
     ul.appendChild(li);
   }
 }
 
 function openEntry(entry) {
+  showView("work");
   setTab(entry.mode);
   $("input").value = entry.text;
   if (entry.mode === "translate") $("target").value = entry.target || "auto";
-  updateCount();
-  saveDraft();
-  showResult(entry);
+  onInput();
+  showResult({ ...entry, auto: false });
 }
 
 function timeAgo(ts) {
   const s = Math.round((Date.now() - ts) / 1000);
-  if (s < 60) return "just now";
+  if (s < 60) return "Just now";
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   return new Date(ts).toLocaleDateString();
 }
 
-// ---------- draft ----------
+// ---------- status ----------
+
+async function checkStatus() {
+  const info = await chrome.runtime.sendMessage({ type: "lingonest:info" });
+  const dot = $("statusDot"), text = $("statusText"), action = $("statusAction");
+  if (info?.ok) {
+    dot.className = "dot ok";
+    text.textContent = `Connected · ${info.model}`;
+    action.hidden = true;
+    if (info.max_input_chars) { state.maxChars = info.max_input_chars; updateCount(); }
+  } else {
+    dot.className = "dot err";
+    text.textContent = info?.message || "Server unreachable";
+    action.hidden = !info?.needsSetup;
+  }
+}
+
+// ---------- input & draft ----------
 
 function updateCount() {
   const n = $("input").value.length;
-  $("count").textContent = n ? `${n} characters` : "";
+  const count = $("count");
+  count.textContent = n ? `${n.toLocaleString()} / ${state.maxChars.toLocaleString()}` : "";
+  count.classList.toggle("over", n > state.maxChars);
+  $("clear").hidden = n === 0;
+  $("run").disabled = Boolean(state.port) || n === 0 || n > state.maxChars;
+}
+
+function onInput() {
+  updateCount();
+  saveDraft();
 }
 
 function saveDraft() {
   chrome.storage.session.set({
-    [DRAFT_KEY]: { tab: state.tab === "history" ? "translate" : state.tab,
-      text: $("input").value, target: $("target").value },
+    [DRAFT_KEY]: { tab: state.tab, text: $("input").value, target: $("target").value },
   });
 }
 
@@ -237,30 +325,47 @@ async function restoreDraft() {
     $("target").value = d.target || "auto";
     state.tab = d.tab || "translate";
   }
-  updateCount();
   setTab(state.tab);
+  updateCount();
+  $("input").focus();
 }
 
 // ---------- wiring ----------
 
+hydrate();
 for (const b of document.querySelectorAll("[data-tab]")) {
-  b.addEventListener("click", () => setTab(b.dataset.tab));
+  b.addEventListener("click", () => { setTab(b.dataset.tab); $("input").focus(); });
 }
+$("historyBtn").addEventListener("click", () => showView(state.view === "history" ? "work" : "history"));
+$("back").addEventListener("click", () => showView("work"));
 $("settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
+$("statusAction").addEventListener("click", () => chrome.runtime.openOptionsPage());
 $("run").addEventListener("click", () => run());
 $("retry").addEventListener("click", () => {
   const last = state.last;
-  if (last) run({ retry: true, text: last.text, target: last.target || $("target").value });
+  if (last) run({ retry: true, text: last.text, target: last.auto ? "auto" : last.target });
 });
 $("explain").addEventListener("click", explain);
 $("swap").addEventListener("click", swap);
+$("clear").addEventListener("click", () => {
+  $("input").value = "";
+  clearOutput();
+  onInput();
+  $("input").focus();
+});
 $("copy").addEventListener("click", async () => {
   if (!state.last) return;
   await navigator.clipboard.writeText(state.last.result);
-  $("copy").textContent = "Copied";
+  $("copy").innerHTML = svg("check");
+  $("copy").classList.add("done");
 });
-$("target").addEventListener("change", () => { saveDraft(); if (state.last) clearOutput(); });
-$("input").addEventListener("input", () => { updateCount(); saveDraft(); });
+$("target").addEventListener("change", () => {
+  if (state.last) clearOutput();
+  updateSource();
+  updateSwap();
+  saveDraft();
+});
+$("input").addEventListener("input", onInput);
 $("input").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
 });
@@ -270,3 +375,4 @@ $("clearHistory").addEventListener("click", async () => {
 });
 
 restoreDraft();
+checkStatus();

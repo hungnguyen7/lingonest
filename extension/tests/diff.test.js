@@ -35,3 +35,18 @@ test("joining the segments rebuilds both texts", () => {
   assert.equal(join(["eq", "del"]), a);
   assert.equal(join(["eq", "ins"]), b);
 });
+
+const { countChanges } = globalThis.LingoDiff;
+
+test("countChanges is zero for identical text", () => {
+  assert.equal(countChanges(diffWords("Hi there.", "Hi there.")), 0);
+});
+
+test("countChanges treats an adjacent del+ins as one change", () => {
+  assert.equal(countChanges(diffWords("He go home.", "He goes home.")), 1);
+});
+
+test("countChanges counts separate edits", () => {
+  // he→He, go→goes, school→school.
+  assert.equal(countChanges(diffWords("he go to school", "He goes to school.")), 3);
+});

@@ -20,16 +20,40 @@ chrome.contextMenus.onClicked.addListener((info, tab) =>
   run(tab, info.menuItemId, info.frameId ?? 0));
 chrome.commands.onCommand.addListener((command, tab) => run(tab, command, 0));
 
-chrome.runtime.onMessage.addListener((msg) => {
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "lingonest:options") chrome.runtime.openOptionsPage();
+  if (msg?.type === "lingonest:info") {
+    serverInfo().then(sendResponse);
+    return true; // async response
+  }
 });
+
+// Short connection status for the popup status bar and the options page.
+async function serverInfo() {
+  const s = await loadSettings();
+  if (!s.serverUrl || !s.apiToken) return { ok: false, needsSetup: true, message: "Not set up yet" };
+  if (!(await chrome.permissions.contains({ origins: [originPattern(s.serverUrl)] }))) {
+    return { ok: false, needsSetup: true, message: "Permission to reach the server is missing" };
+  }
+  try {
+    const res = await fetch(`${s.serverUrl}/v1/info`, {
+      headers: buildHeaders(s), redirect: "manual", signal: AbortSignal.timeout(6000),
+    });
+    if (res.type === "opaqueredirect") return { ok: false, message: "Blocked by Cloudflare Access" };
+    if (res.status === 401) return { ok: false, needsSetup: true, message: "Invalid API token" };
+    if (!res.ok) return { ok: false, message: `Server error (HTTP ${res.status})` };
+    return { ok: true, ...(await res.json()) };
+  } catch {
+    return { ok: false, message: "Server unreachable" };
+  }
+}
 
 async function run(tab, mode, frameId) {
   if (!tab?.id || !(mode in MENU)) return;
   try {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [frameId] },
-      files: ["lib/diff.js", "content.js"],
+      files: ["ui/icons.js", "ui/panel-styles.js", "lib/diff.js", "content.js"],
     });
     await chrome.tabs.sendMessage(tab.id, { type: "lingonest:run", mode }, { frameId });
   } catch (e) {

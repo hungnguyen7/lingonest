@@ -31,5 +31,15 @@
     return out;
   }
 
-  globalThis.LingoDiff = { diffWords };
+  // Number of edits: each run of non-equal segments counts once.
+  function countChanges(segments) {
+    let count = 0, inChange = false;
+    for (const s of segments) {
+      if (s.op !== "eq" && !inChange) count++;
+      inChange = s.op !== "eq";
+    }
+    return count;
+  }
+
+  globalThis.LingoDiff = { diffWords, countChanges };
 })();
