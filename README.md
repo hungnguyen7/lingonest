@@ -34,9 +34,84 @@ lingonest/
 └── server/      # API wrapper around an OpenAI-compatible LLM backend
 ```
 
-## Features (planned)
+## Features
 
-- Translate EN ↔ VI
-- Fix English grammar with diff view
-- Rewrite with tone (formal / casual)
+- Translate EN ↔ VI (direction detected automatically)
+- Fix English grammar, shown as a word-level diff
+- Replace the selection in place (inputs, textareas, Gmail/Slack-style editors)
 - Streaming responses
+- Right-click menu and shortcuts: `Alt+Shift+T` translate, `Alt+Shift+G` fix grammar
+
+Planned: tone rewrite (formal / casual), DeepL-style input page, Firefox.
+
+## Server setup (home server, Docker)
+
+```bash
+git clone git@github.com:hungnguyen7/lingonest.git
+cd lingonest/server
+cp .env.example .env
+sed -i "s/^API_TOKEN=.*/API_TOKEN=$(openssl rand -hex 32)/" .env
+
+docker compose up -d --build                      # CPU
+# docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build   # NVIDIA GPU
+
+docker compose exec ollama ollama pull qwen3:4b   # once, ~2.5 GB
+curl http://127.0.0.1:8080/health                 # {"status":"ok"}
+```
+
+Quick test (use the token from `.env`):
+
+```bash
+TOKEN=$(grep ^API_TOKEN .env | cut -d= -f2)
+curl -s http://127.0.0.1:8080/v1/correct -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"text":"he go to school yesterday","stream":false}'
+```
+
+To try another model: `docker compose exec ollama ollama pull gemma3:4b`, set `LLM_MODEL=gemma3:4b` and `LLM_NO_THINK=false` in `.env`, then `docker compose up -d`.
+
+### Expose through Cloudflare Tunnel
+
+In Cloudflare Zero Trust → Networks → Tunnels → your tunnel → **Public Hostname**, add:
+
+| Field | Value |
+|---|---|
+| Hostname | `lingonest.<your-domain>` |
+| Service | `http://localhost:8080` |
+
+If `cloudflared` itself runs in Docker (not on the host), `localhost` is the cloudflared container: attach it to the compose network (`server_default`) and use `http://lingonest:8080` instead.
+
+Optional extra layer: protect the hostname with a Cloudflare Access application using a **Service Auth** policy, create a service token, and enter its Client ID / Secret in the extension settings.
+
+### Running elsewhere
+
+The server only needs the env vars in `.env.example`. To use a model on another machine or a cloud API, point `LLM_BASE_URL` at any OpenAI-compatible endpoint (and set `LLM_API_KEY` if needed); the bundled `ollama` service can then be removed.
+
+## Extension setup (Chrome / Edge / Brave)
+
+1. Open `chrome://extensions`, enable **Developer mode**.
+2. **Load unpacked** → select the `extension/` folder.
+3. The settings page opens: enter the server URL (`https://lingonest.<your-domain>`) and the API token, then **Save & test connection**.
+
+## API
+
+All `/v1/*` endpoints require `Authorization: Bearer <API_TOKEN>`.
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/health` | | No auth |
+| GET | `/v1/info` | | Version, model, limits |
+| POST | `/v1/translate` | `{"text", "target": "auto"\|"en"\|"vi", "stream": true}` | |
+| POST | `/v1/correct` | `{"text", "stream": true}` | |
+
+With `stream: true` (default) the response is Server-Sent Events, each `data:` line a JSON object: `{"type":"meta","target":"vi"}` (translate only), `{"type":"delta","text":"..."}`, then `{"type":"done"}` or `{"type":"error","message":"..."}`. With `stream: false` the response is `{"result": "...", "target": "vi"}`.
+
+## Development
+
+```bash
+# server
+cd server && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pytest
+
+# extension (Node 20+)
+cd extension && npm test
+```

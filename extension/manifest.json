@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "LingoNest",
+  "version": "0.1.0",
+  "description": "Translate (EN <-> VI) and fix English grammar with your own self-hosted LLM.",
+  "minimum_chrome_version": "116",
+  "permissions": ["contextMenus", "storage", "activeTab", "scripting"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "options_page": "options.html",
+  "action": { "default_title": "LingoNest settings" },
+  "commands": {
+    "translate": {
+      "suggested_key": { "default": "Alt+Shift+T" },
+      "description": "Translate the selected text"
+    },
+    "correct": {
+      "suggested_key": { "default": "Alt+Shift+G" },
+      "description": "Fix grammar of the selected text"
+    }
+  }
+}
