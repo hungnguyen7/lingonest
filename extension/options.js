@@ -1,4 +1,4 @@
-import { DEFAULTS, loadSettings, normalizeServerUrl, originPattern } from "./lib/settings.js";
+import { DEFAULTS, SERVER_KEYS, loadSettings, normalizeServerUrl, originPattern } from "./lib/settings.js";
 import { HISTORY_KEY } from "./lib/history.js";
 
 const { svg, hydrate } = globalThis.LingoIcons;
@@ -85,7 +85,19 @@ $("clearHistory").addEventListener("click", async () => {
 });
 
 // Preferences save immediately; server fields save with the button.
-for (const k of ["explainLang", "historyEnabled", "selectionBubble", "bubbleBlocklist"]) {
+const PREFERENCE_KEYS = fields.filter((k) => !SERVER_KEYS.includes(k));
+
+// Keep preferences in sync with changes made elsewhere (popup, the bubble's
+// "Don't show on this site"), unless the user is editing that field right now.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  for (const k of PREFERENCE_KEYS) {
+    if (changes[k] && document.activeElement !== $(k)) write(k, changes[k].newValue ?? DEFAULTS[k]);
+  }
+  syncBlocklistRow();
+});
+
+for (const k of PREFERENCE_KEYS) {
   $(k).addEventListener("change", async () => {
     await chrome.storage.local.set({ [k]: read(k) });
     $("saveNote").textContent = "Preferences saved.";
@@ -94,7 +106,7 @@ for (const k of ["explainLang", "historyEnabled", "selectionBubble", "bubbleBloc
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const s = Object.fromEntries(fields.map((k) => [k, read(k)]));
+  const s = Object.fromEntries(SERVER_KEYS.map((k) => [k, read(k)]));
   if (!s.serverUrl || !s.apiToken) {
     return showStatus("err", "alert", "Enter the server URL and the API token.");
   }

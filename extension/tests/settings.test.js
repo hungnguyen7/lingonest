@@ -36,3 +36,9 @@ test("buildHeaders skips Cloudflare Access headers when incomplete", () => {
   const h = buildHeaders({ apiToken: "t", cfClientId: "id" });
   assert.equal("CF-Access-Client-Id" in h, false);
 });
+
+import { SERVER_KEYS } from "../lib/settings.js";
+
+test("the server form only saves connection settings, never preferences", () => {
+  assert.deepEqual(SERVER_KEYS, ["serverUrl", "apiToken", "cfClientId", "cfClientSecret"]);
+});

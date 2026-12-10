@@ -9,6 +9,10 @@ export const DEFAULTS = {
   bubbleBlocklist: "",
 };
 
+// Saved by the settings form's Save button. Preferences save on change instead,
+// so a stale form never overwrites them (e.g. a site hidden from the bubble).
+export const SERVER_KEYS = ["serverUrl", "apiToken", "cfClientId", "cfClientSecret"];
+
 export function normalizeServerUrl(raw) {
   const url = new URL(raw.trim());
   if (url.protocol !== "https:" && url.protocol !== "http:") {

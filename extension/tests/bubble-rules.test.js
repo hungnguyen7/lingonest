@@ -45,3 +45,29 @@ test("addToBlocklist appends the host without www, once", () => {
 test("addToBlocklist keeps the user's comments and formatting", () => {
   assert.equal(addToBlocklist("# banks\nbank.com\n", "shop.com"), "# banks\nbank.com\nshop.com");
 });
+
+test("hostBlocked accepts wildcard entries", () => {
+  assert.equal(hostBlocked("online.mybank.com", "*.mybank.com"), true);
+  assert.equal(hostBlocked("mybank.com", "*.mybank.com"), true);
+});
+
+test("hostBlocked ignores ports in entries", () => {
+  assert.equal(hostBlocked("intranet", "intranet:8443"), true);
+  assert.equal(hostBlocked("localhost", "localhost:3000/app"), true);
+});
+
+const { keyboardPoint } = globalThis.LingoBubbleRules;
+
+test("keyboardPoint uses the text field when the selection is inside one", () => {
+  const fieldRect = { left: 100, bottom: 300, right: 600, top: 200 };
+  assert.deepEqual(keyboardPoint({ fieldRect, rangeRects: [] }), { x: 100, y: 300 });
+});
+
+test("keyboardPoint uses the end of the page selection otherwise", () => {
+  const rangeRects = [{ right: 50, bottom: 20 }, { right: 80, bottom: 40 }];
+  assert.deepEqual(keyboardPoint({ fieldRect: null, rangeRects }), { x: 80, y: 40 });
+});
+
+test("keyboardPoint is null without a field or selection rects", () => {
+  assert.equal(keyboardPoint({ fieldRect: null, rangeRects: [] }), null);
+});

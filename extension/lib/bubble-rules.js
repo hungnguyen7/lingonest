@@ -8,8 +8,8 @@
     if (h.includes("://")) {
       try { h = new URL(h).hostname; } catch { return ""; }
     }
-    h = h.split("/")[0];
-    return h.replace(/^www\./, "");
+    h = h.split("/")[0].split(":")[0]; // drop path and port
+    return h.replace(/^\*\./, "").replace(/^www\./, "");
   }
 
   const entries = (list) => (list || "").split("\n").map(normalizeHost).filter(Boolean);
@@ -33,5 +33,13 @@
     return text ? `${text}\n${host}` : host;
   }
 
-  globalThis.LingoBubbleRules = { hostBlocked, shouldShow, addToBlocklist };
+  // Where to anchor the bubble after a keyboard selection. Inside a text field the
+  // page selection has no rects, so use the field's bottom-left corner.
+  function keyboardPoint({ fieldRect, rangeRects }) {
+    if (fieldRect) return { x: fieldRect.left, y: fieldRect.bottom };
+    const r = rangeRects[rangeRects.length - 1];
+    return r ? { x: r.right, y: r.bottom } : null;
+  }
+
+  globalThis.LingoBubbleRules = { hostBlocked, shouldShow, addToBlocklist, keyboardPoint };
 })();

@@ -4,7 +4,7 @@
   if (globalThis.__lingonestBubble) return;
   globalThis.__lingonestBubble = true;
 
-  const { shouldShow, addToBlocklist } = globalThis.LingoBubbleRules;
+  const { shouldShow, addToBlocklist, keyboardPoint } = globalThis.LingoBubbleRules;
   const { lookupWord } = globalThis.LingoWords;
   const { svg } = globalThis.LingoIcons;
   const KEYS = ["selectionBubble", "bubbleBlocklist"];
@@ -38,11 +38,12 @@
   }
 
   function selectionEndPoint() {
+    const field = textField(document.activeElement);
     const sel = getSelection();
-    if (!sel?.rangeCount) return null;
-    const rects = sel.getRangeAt(0).getClientRects();
-    const r = rects[rects.length - 1];
-    return r ? { x: r.right, y: r.bottom } : null;
+    return keyboardPoint({
+      fieldRect: field ? field.getBoundingClientRect() : null,
+      rangeRects: !field && sel?.rangeCount ? [...sel.getRangeAt(0).getClientRects()] : [],
+    });
   }
 
   const fromOurUi = (e) => e.composedPath().some((n) =>
