@@ -4,7 +4,9 @@ Translate English ↔ Vietnamese, fix English grammar and rewrite text on any we
 language model you host yourself. A DeepL-style browser extension for Chrome, Edge and
 Brave, backed by your own server: your text goes only to your server, never to a third party.
 
-**Installing:** see [docs/setup.md](docs/setup.md) for the server, the model and the extension.
+**Installing:** download the latest
+[extension zip](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip),
+and see [docs/setup.md](docs/setup.md) for the server, the model and the extension.
 
 ## Features
 

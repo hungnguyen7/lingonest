@@ -44,3 +44,15 @@ test("suggested shortcuts use Ctrl+Shift and avoid browser and editor shortcuts"
     assert.ok(!taken.has(m[1]), `${name}: Ctrl+Shift+${m[1]} clashes with a built-in shortcut`);
   }
 });
+
+test("manifest has a fixed key so the extension id does not depend on the folder", () => {
+  assert.match(manifest.key || "", /^MII[A-Za-z0-9+/=]+$/);
+});
+
+test("every file the background injects is shipped", async () => {
+  const { releaseFiles } = await import("../scripts/pack-lib.mjs");
+  const bg = readFileSync(new URL("../background.js", import.meta.url), "utf8");
+  const injected = [...bg.matchAll(/"((?:ui|lib)\/[\w-]+\.js|content\.js)"/g)].map((m) => m[1]);
+  const shipped = new Set(releaseFiles(injected));
+  for (const f of injected) assert.ok(shipped.has(f), f);
+});

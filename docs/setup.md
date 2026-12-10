@@ -9,6 +9,7 @@ LingoNest does and how to use it, see the [README](../README.md).
 - [Exposing the server](#exposing-the-server)
 - [Extension](#extension)
 - [Updating](#updating)
+- [Making a release](#making-a-release)
 - [Quality eval](#quality-eval)
 - [API](#api)
 - [Development](#development)
@@ -124,10 +125,19 @@ extension's Settings.
 
 ## Extension
 
-Chrome, Edge or Brave (Chrome 116 or later).
+Chrome, Edge or Brave (Chrome 116 or later). Get the extension either way:
+
+- **Release zip** (no git needed, e.g. on a work computer): download
+  [lingonest-extension.zip](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip)
+  (always the latest release; versioned files are on the
+  [Releases page](https://github.com/hungnguyen7/lingonest/releases)) and unzip it into a
+  folder you keep, e.g. `~/lingonest-extension`.
+- **From the repository:** the `extension/` folder of a clone.
+
+Then:
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
-2. **Load unpacked** → select the `extension/` folder.
+2. **Load unpacked** → select that folder.
 3. The Settings page opens: enter the server URL (`https://lingonest.<your-domain>`) and the
    API token (`API_TOKEN` from the server's `.env`), then **Save & test connection**. It
    shows the model name when the connection works.
@@ -137,6 +147,10 @@ Chrome, Edge or Brave (Chrome 116 or later).
 installed, and skips any combination another extension already uses. Check them, or set
 your own, at `chrome://extensions/shortcuts` (Settings → **Change shortcuts**).
 
+**Work computers.** Managed Chrome may block Developer mode or extensions that do not
+come from the Chrome Web Store: check `chrome://policy` for `ExtensionDeveloperModeSettings`
+and `ExtensionInstallBlocklist`. The network there must also reach your server URL.
+
 **Permissions.** The selection icon has to run on every page, so the extension asks for
 access to all sites ("Read and change all your data on all websites"). The script on pages
 only watches for a text selection to show the icon; nothing is sent to your server until
@@ -144,12 +158,32 @@ you choose an action.
 
 ## Updating
 
-- **Extension:** `git pull`, then reload LingoNest in `chrome://extensions` and refresh open
-  tabs. Settings are kept. Default shortcuts that changed apply only to a fresh install;
+- **Extension:** unzip the new release over the same folder (or `git pull`), then reload
+  LingoNest in `chrome://extensions` and refresh open tabs. Settings, styles and history are
+  kept: the extension id is fixed by the `key` in `manifest.json`, whatever the folder. Default shortcuts that changed apply only to a fresh install;
   set them by hand at `chrome://extensions/shortcuts`.
 - **Server:** `git pull` in `server/`, then
   `docker compose up -d --build` (add `-f docker-compose.yml -f docker-compose.tunnel.yml`
   when you run the tunnel this way). `.env` and `data/` are kept.
+
+## Making a release
+
+1. Bump `version` in `extension/manifest.json` (e.g. `0.7.0`) and commit it to `main`.
+2. Tag and push:
+
+   ```bash
+   git tag v0.7.0 && git push origin v0.7.0
+   ```
+
+The **Release** workflow (`.github/workflows/release.yml`) runs the server and extension
+tests, refuses a tag that does not match the manifest version, builds the zip and publishes a
+GitHub Release with `lingonest-extension-0.7.0.zip` and `lingonest-extension.zip`.
+
+To build the zip locally: `cd extension && npm run pack` (writes to `dist/`). It contains
+the tracked files of `extension/` without tests, scripts and `package.json`.
+
+The `key` in `manifest.json` only fixes the extension id for unpacked installs. Remove it
+from the upload if the extension is ever published to the Chrome Web Store.
 
 ## Quality eval
 
