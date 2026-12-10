@@ -71,4 +71,4 @@ the words looked up and the grammar mistakes made while writing with the extensi
 
 - Popup opens with a short delay: waiting for the user's details (how long, Inspect popup →
   Console errors, comparison with another extension's popup).
-- The eval (`server/eval`) has not been run against a real model yet.
+- This idea predates 0.9, which removed the LingoNest server: a vocabulary notebook now needs its own storage (browser sync storage, or a small service).

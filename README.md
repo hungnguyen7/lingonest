@@ -1,10 +1,9 @@
 # LingoNest
 
 Translate English ↔ Vietnamese, fix English grammar and rewrite text on any web page. A
-DeepL-style browser extension for Chrome, Edge, Brave and Firefox, backed by your own
-LingoNest server. The server runs the language model itself (Ollama) or passes the text
-to a model API such as Groq: your text goes to your server and to the model provider you
-chose, nowhere else.
+DeepL-style browser extension for Chrome, Edge, Brave and Firefox, powered by Groq
+(`openai/gpt-oss-120b`). All it needs is your own free Groq API key: there is no server,
+and your text goes straight from your browser to Groq, nowhere else.
 
 **Installing:** download the latest
 [extension zip](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip),
@@ -12,8 +11,9 @@ unzip it into a folder you keep and load that folder with **Load unpacked** in
 `chrome://extensions`: step by step in [Installing the extension](docs/setup.md#from-a-release).
 Firefox: download the [Firefox package](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-firefox.xpi)
 and drag it onto a Firefox window ([details](docs/setup.md#firefox)).
-See [docs/setup.md](docs/setup.md) for the server and the model, or
-[docs/local-setup.md](docs/local-setup.md) to run the server on your own computer.
+Then paste a Groq API key from [console.groq.com/keys](https://console.groq.com/keys)
+into Settings. Landing page (Vietnamese): <https://lingonest.hungnlab.cloud>.
+[docs/setup.md](docs/setup.md) covers installing, updating, releases and the eval.
 
 <p align="center"><img src="docs/images/translate.png" alt="Translation panel opened on a selected paragraph" width="600"></p>
 
@@ -117,10 +117,9 @@ Short, concrete descriptions work best ("short sentences, no emoji, keep technic
 
 Toolbar icon → ⚙, or right-click the toolbar icon → Options:
 
-<img src="docs/images/settings-server.png" alt="Server connection settings: server URL, API token and Groq API key, connected" width="520">
+<img src="docs/images/settings-key.png" alt="The Groq API key setting, connected" width="520">
 
-- **Server connection:** server URL, API token and your **Groq API key** (when the server
-  asks for one), with a connection test.
+- **Groq API key**, with a test of the key.
 - **Explain grammar fixes in:** Vietnamese (default) or English.
 - **Show icon when selecting text**, and the sites where it is hidden.
 - **Keep history**, and clearing it.
@@ -129,11 +128,10 @@ Toolbar icon → ⚙, or right-click the toolbar icon → Options:
 
 ## Privacy
 
-- Text is sent only to the server you configure, and only when you choose an action. If
-  that server uses a model API such as Groq, it passes the text on to it.
-- If the server uses your own Groq key, the key goes to that server with each request and
-  on to Groq. It is kept in this browser only (not synced) and never stored on the server.
-- The server stores nothing; history stays in your browser.
+- Text is sent only when you choose an action, and only to Groq (`api.groq.com`), with
+  your key. There is no LingoNest server in between.
+- Your Groq key is kept in this browser only (not synced).
+- History stays in your browser, and can be turned off.
 - The extension can read every page so that the selection icon works, but it only watches
   for a selection.
 
