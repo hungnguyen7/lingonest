@@ -46,3 +46,31 @@ def test_explain_messages_use_target_language_and_include_both_texts():
     assert "Vietnamese" in msgs[0]["content"]
     assert "he go" in msgs[-1]["content"]
     assert "He goes." in msgs[-1]["content"]
+
+
+def test_rewrite_messages_describe_tone_and_keep_language():
+    msgs = build_messages("rewrite", "pls send file", target=None, no_think=False, tone="formal")
+    system = msgs[0]["content"].lower()
+    assert "formal" in system
+    assert "same language" in system
+    assert msgs[-1]["content"] == "pls send file"
+
+
+def test_rewrite_rejects_unknown_tone():
+    import pytest
+    with pytest.raises(ValueError, match="tone"):
+        build_messages("rewrite", "x", target=None, no_think=False, tone="angry")
+
+
+def test_lookup_messages_ask_for_json_in_target_language_with_context():
+    msgs = build_messages("lookup", "run", target="vi", no_think=False,
+                          context="She runs a small company.")
+    assert "JSON" in msgs[0]["content"]
+    assert "Vietnamese" in msgs[0]["content"]
+    assert "Word: run" in msgs[-1]["content"]
+    assert "She runs a small company." in msgs[-1]["content"]
+
+
+def test_lookup_messages_without_context():
+    msgs = build_messages("lookup", "run", target="vi", no_think=False)
+    assert "Context" not in msgs[-1]["content"]

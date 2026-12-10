@@ -20,9 +20,10 @@ class FakeLLM:
         self.calls = []
         self.temperatures = []
 
-    async def stream(self, messages, temperature=0.2):
+    async def stream(self, messages, temperature=0.2, json_mode=False):
         self.calls.append(messages)
         self.temperatures.append(temperature)
+        self.json_modes = getattr(self, "json_modes", []) + [json_mode]
         if self.fail:
             raise LLMError("backend down")
         for c in self.chunks:
@@ -61,7 +62,9 @@ def test_info_reports_model_and_features():
     client, _ = make()
     info = client.get("/v1/info", headers=AUTH).json()
     assert info["model"] == "fake-model"
-    assert set(info["modes"]) == {"translate", "correct", "explain"}
+    assert set(info["modes"]) == {"translate", "correct", "explain", "rewrite", "lookup"}
+    assert info["tones"] == ["formal", "casual", "friendly", "polite",
+                             "concise", "confident", "simple", "academic"]
     assert info["max_input_chars"] == 5000
 
 
@@ -174,3 +177,72 @@ def test_explain_checks_length_of_corrected_text():
     r = client.post("/v1/explain", headers=AUTH,
                     json={"text": "short", "corrected": "x" * 11})
     assert r.status_code == 413
+
+
+LOOKUP_JSON = ('{"word": "run", "ipa": "/rʌn/", "in_context": "điều hành", "senses": '
+               '[{"pos": "verb", "meaning": "chạy"}]}')
+
+
+def test_rewrite_streams_with_tone():
+    client, llm = make(FakeLLM(chunks=("Could you send the file?",)))
+    r = client.post("/v1/rewrite", headers=AUTH, json={"text": "send file", "tone": "polite"})
+    assert events(r)[-2:] == [{"type": "delta", "text": "Could you send the file?"}, {"type": "done"}]
+    assert "polite" in llm.calls[0][0]["content"].lower()
+
+
+def test_rewrite_rejects_unknown_tone():
+    client, _ = make()
+    r = client.post("/v1/rewrite", headers=AUTH, json={"text": "x", "tone": "angry"})
+    assert r.status_code == 422
+
+
+def test_rewrite_stream_reports_tone_in_meta():
+    client, _ = make()
+    r = client.post("/v1/rewrite", headers=AUTH, json={"text": "x", "tone": "concise"})
+    assert events(r)[0] == {"type": "meta", "tone": "concise"}
+
+
+def test_lookup_returns_parsed_entry_with_meaning_language():
+    client, llm = make(FakeLLM(chunks=(LOOKUP_JSON,)))
+    r = client.post("/v1/lookup", headers=AUTH,
+                    json={"word": "run", "context": "She runs a company."})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["word"] == "run" and body["lang"] == "vi"
+    assert body["senses"][0]["meaning"] == "chạy"
+    assert llm.json_modes == [True]
+    assert "She runs a company." in llm.calls[0][-1]["content"]
+
+
+def test_lookup_vietnamese_word_is_explained_in_english():
+    client, llm = make(FakeLLM(chunks=(LOOKUP_JSON,)))
+    body = client.post("/v1/lookup", headers=AUTH, json={"word": "chạy"}).json()
+    assert body["lang"] == "en"
+    assert "English" in llm.calls[0][0]["content"]
+
+
+def test_lookup_retries_once_on_invalid_json_then_502():
+    llm = FakeLLM(chunks=("not json",))
+    client, _ = make(llm)
+    r = client.post("/v1/lookup", headers=AUTH, json={"word": "run"})
+    assert r.status_code == 502
+    assert len(llm.calls) == 2
+
+
+def test_lookup_rejects_long_word():
+    client, _ = make()
+    r = client.post("/v1/lookup", headers=AUTH, json={"word": "x" * 65})
+    assert r.status_code == 422
+
+
+def test_lookup_truncates_long_context():
+    client, llm = make(FakeLLM(chunks=(LOOKUP_JSON,)))
+    client.post("/v1/lookup", headers=AUTH, json={"word": "run", "context": "y" * 5000})
+    assert "y" * 1001 not in llm.calls[0][-1]["content"]
+
+
+@pytest.mark.parametrize("tone", ["friendly", "confident", "simple", "academic"])
+def test_rewrite_accepts_every_preset_tone(tone):
+    client, _ = make()
+    r = client.post("/v1/rewrite", headers=AUTH, json={"text": "x", "tone": tone, "stream": False})
+    assert r.status_code == 200

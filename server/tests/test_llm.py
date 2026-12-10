@@ -68,3 +68,18 @@ def test_stream_sends_requested_temperature():
         return [c async for c in client.stream([], temperature=0.7)]
     asyncio.run(go())
     assert seen["body"]["temperature"] == 0.7
+
+
+def test_stream_json_mode_sets_response_format():
+    seen = {}
+
+    def handler(request):
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, content=sse("{}"))
+
+    client = LLMClient("http://llm/v1", "m", transport=httpx.MockTransport(handler))
+
+    async def go():
+        return [c async for c in client.stream([], json_mode=True)]
+    asyncio.run(go())
+    assert seen["body"]["response_format"] == {"type": "json_object"}

@@ -1,0 +1,32 @@
+# LingoNest eval cases: one JSON object per line. Lines starting with # are ignored.
+# Fields: id, mode (translate|correct|rewrite|lookup), text, target, tone, context, note,
+# expect: lang, contains, contains_any, not_contains, unchanged, max_ratio, in_context_any.
+# Add your own real sentences here: they are the best test of what you actually write.
+
+{"id": "tr-en-01", "mode": "translate", "text": "Could you please review my pull request before the end of the day?", "expect": {"contains_any": ["pull request", "PR"]}, "note": "Keep technical terms"}
+{"id": "tr-en-02", "mode": "translate", "text": "The deadline has been moved to next Friday, so we have a bit more time.", "expect": {"contains_any": ["thứ Sáu", "thứ 6"], "not_contains": ["deadline has"]}}
+{"id": "tr-en-03", "mode": "translate", "text": "I'm running late, I'll join the meeting in ten minutes.", "expect": {"contains_any": ["10 phút", "mười phút"]}}
+{"id": "tr-en-04", "mode": "translate", "text": "It's raining cats and dogs outside.", "expect": {"not_contains": ["mèo", "chó"]}, "note": "Idiom should not be translated literally"}
+{"id": "tr-en-05", "mode": "translate", "text": "Restart the service with `systemctl restart nginx` and check the logs at https://example.com/logs.", "expect": {"contains": ["systemctl restart nginx", "https://example.com/logs"]}, "note": "Code and URLs unchanged"}
+{"id": "tr-en-06", "mode": "translate", "text": "Thanks for your help!\nBest regards,\nHung", "expect": {"contains": ["Hung"]}, "note": "Keep line breaks and names"}
+{"id": "tr-en-07", "mode": "translate", "text": "This feature is still experimental and might break in future releases.", "expect": {"contains_any": ["thử nghiệm"]}}
+{"id": "tr-en-08", "mode": "translate", "text": "Hello", "target": "vi", "expect": {"contains_any": ["Xin chào", "Chào"]}}
+{"id": "tr-vi-01", "mode": "translate", "text": "Anh ơi, em gửi lại file báo cáo đã sửa nhé.", "expect": {"contains_any": ["report"]}}
+{"id": "tr-vi-02", "mode": "translate", "text": "Hệ thống sẽ bảo trì từ 22h đến 23h tối nay.", "expect": {"contains_any": ["maintenance"], "contains": ["tonight"]}}
+{"id": "tr-vi-03", "mode": "translate", "text": "Tôi chưa hiểu lắm, bạn giải thích lại được không?", "expect": {"contains_any": ["explain"]}}
+{"id": "tr-vi-04", "mode": "translate", "text": "Cảm ơn mọi người đã hỗ trợ dự án trong suốt thời gian qua.", "expect": {"contains_any": ["thank", "Thank"], "contains": ["project"]}}
+{"id": "co-01", "mode": "correct", "text": "she don't know where is the office", "expect": {"contains": ["doesn't", "where the office is"]}}
+{"id": "co-02", "mode": "correct", "text": "I has been working here since 3 years.", "expect": {"contains": ["have been"], "contains_any": ["for 3 years", "for three years"]}}
+{"id": "co-03", "mode": "correct", "text": "Can you send me the informations about the new policy?", "expect": {"contains": ["information"], "not_contains": ["informations"]}}
+{"id": "co-04", "mode": "correct", "text": "We discussed about the issue yesterday and everybody agree.", "expect": {"contains": ["discussed the issue", "agreed"]}}
+{"id": "co-05", "mode": "correct", "text": "He go to school yesterday.", "expect": {"contains": ["went"]}}
+{"id": "co-06", "mode": "correct", "text": "Thanks for your reply, I will check it tomorrow.", "expect": {"unchanged": true}, "note": "Already correct: must not be rewritten"}
+{"id": "co-07", "mode": "correct", "text": "The results look promising, but we need more data before making a decision.", "expect": {"unchanged": true}, "note": "Already correct"}
+{"id": "rw-formal", "mode": "rewrite", "tone": "formal", "text": "hey, can u send me the report asap? thx", "expect": {"not_contains": ["thx", "asap"], "contains": ["report"]}}
+{"id": "rw-casual", "mode": "rewrite", "tone": "casual", "text": "I would like to inform you that the meeting has been rescheduled to Thursday.", "expect": {"contains": ["Thursday"]}}
+{"id": "rw-polite", "mode": "rewrite", "tone": "polite", "text": "Fix this bug today.", "expect": {"contains_any": ["please", "Please", "could you", "Could you"]}}
+{"id": "rw-concise", "mode": "rewrite", "tone": "concise", "text": "I just wanted to quickly reach out to you in order to let you know that, due to the fact that the server is currently down, we will unfortunately not be able to deploy the new version today.", "expect": {"max_ratio": 0.7, "contains_any": ["server", "Server"]}}
+{"id": "rw-confident", "mode": "rewrite", "tone": "confident", "text": "Sorry, I think maybe we could possibly try a different approach, if that's okay?", "expect": {"not_contains": ["sorry", "maybe", "possibly"]}}
+{"id": "lk-01", "mode": "lookup", "text": "run", "context": "She runs a small software company in Hanoi.", "expect": {"in_context_any": ["điều hành", "quản lý", "vận hành", "điều khiển"]}}
+{"id": "lk-02", "mode": "lookup", "text": "bank", "context": "We had a picnic on the bank of the river.", "expect": {"in_context_any": ["bờ"]}}
+{"id": "lk-03", "mode": "lookup", "text": "deprecated", "context": "This API is deprecated and will be removed in v3.", "expect": {"in_context_any": ["không còn", "lỗi thời", "ngừng", "không được khuyến khích", "bị loại bỏ"]}}

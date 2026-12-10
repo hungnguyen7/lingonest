@@ -9,9 +9,12 @@ from pydantic import BaseModel, field_validator
 
 from .config import Settings, load_settings
 from .llm import LLMClient, LLMError
-from .prompts import LANGUAGES, build_messages, resolve_target
+from .lookup import parse_lookup
+from .prompts import LANGUAGES, TONES, build_messages, resolve_target
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
+MAX_WORD_CHARS = 64
+MAX_CONTEXT_CHARS = 1000
 DEFAULT_TEMPERATURE = 0.2
 RETRY_TEMPERATURE = 0.7  # retries ask for a different wording
 
@@ -35,6 +38,33 @@ class TranslateRequest(TextRequest):
 
 class CorrectRequest(TextRequest):
     pass
+
+
+class RewriteRequest(TextRequest):
+    tone: str = "formal"
+
+    @field_validator("tone")
+    @classmethod
+    def preset_tone(cls, v: str) -> str:
+        if v not in TONES:
+            raise ValueError(f"tone must be one of: {', '.join(TONES)}")
+        return v
+
+
+class LookupRequest(BaseModel):
+    word: str
+    context: str = ""
+    target: Literal["auto", "en", "vi"] = "auto"
+
+    @field_validator("word")
+    @classmethod
+    def short_word(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("word must not be empty")
+        if len(v) > MAX_WORD_CHARS:
+            raise ValueError(f"word must be at most {MAX_WORD_CHARS} characters")
+        return v
 
 
 class ExplainRequest(TextRequest):
@@ -95,7 +125,8 @@ def create_app(settings: Settings, llm) -> FastAPI:
             "name": "lingonest",
             "version": VERSION,
             "model": llm.model,
-            "modes": ["translate", "correct", "explain"],
+            "modes": ["translate", "correct", "explain", "rewrite", "lookup"],
+            "tones": list(TONES),
             "languages": list(LANGUAGES),
             "max_input_chars": settings.max_input_chars,
         }
@@ -120,6 +151,30 @@ def create_app(settings: Settings, llm) -> FastAPI:
         messages = build_messages("explain", req.text, req.lang, settings.llm_no_think,
                                   corrected=req.corrected)
         return await respond(messages, req, {})
+
+    @app.post("/v1/rewrite", dependencies=[Depends(require_token)])
+    async def rewrite(req: RewriteRequest):
+        check_length(req.text)
+        messages = build_messages("rewrite", req.text, None, settings.llm_no_think, tone=req.tone)
+        return await respond(messages, req, {"tone": req.tone})
+
+    @app.post("/v1/lookup", dependencies=[Depends(require_token)])
+    async def lookup(req: LookupRequest):
+        target = resolve_target(req.word, req.target)
+        context = req.context.strip()[:MAX_CONTEXT_CHARS]
+        messages = build_messages("lookup", req.word, target, settings.llm_no_think,
+                                  context=context or None)
+        error = None
+        for _ in range(2):  # small models occasionally emit broken JSON: retry once
+            try:
+                raw = "".join([c async for c in llm.stream(messages, DEFAULT_TEMPERATURE,
+                                                            json_mode=True)])
+                return {**parse_lookup(raw), "lang": target}
+            except LLMError as e:
+                raise HTTPException(502, str(e))
+            except ValueError as e:
+                error = e
+        raise HTTPException(502, f"model returned an invalid dictionary entry: {error}")
 
     return app
 
