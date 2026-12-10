@@ -48,10 +48,14 @@ class RewriteRequest(TextRequest):
     @field_validator("style")
     @classmethod
     def short_style(cls, v: str | None) -> str | None:
-        v = (v or "").strip()
+        if v is None:
+            return None
+        v = v.strip()
+        if not v:
+            raise ValueError("style must not be empty")
         if len(v) > MAX_STYLE_CHARS:
             raise ValueError(f"style must be at most {MAX_STYLE_CHARS} characters")
-        return v or None
+        return v
 
     @field_validator("tone")
     @classmethod

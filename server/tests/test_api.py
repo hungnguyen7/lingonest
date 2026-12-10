@@ -275,10 +275,15 @@ def test_rewrite_style_counts_characters_not_bytes():
     assert r.status_code == 200
 
 
-def test_rewrite_blank_style_falls_back_to_tone():
+def test_rewrite_blank_style_is_422():
+    client, _ = make()
+    r = client.post("/v1/rewrite", headers=AUTH, json={"text": "x", "style": " \n ", "tone": "polite"})
+    assert r.status_code == 422
+
+
+def test_rewrite_without_style_uses_tone():
     client, llm = make()
-    client.post("/v1/rewrite", headers=AUTH,
-                json={"text": "x", "style": "   ", "tone": "polite", "stream": False})
+    client.post("/v1/rewrite", headers=AUTH, json={"text": "x", "style": None, "tone": "polite", "stream": False})
     assert "polite" in llm.calls[0][0]["content"].lower()
 
 
