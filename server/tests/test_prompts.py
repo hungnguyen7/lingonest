@@ -38,3 +38,11 @@ def test_correct_messages_ask_to_keep_style():
 def test_no_think_appends_switch_to_user_message():
     msgs = build_messages("correct", "he go", target=None, no_think=True)
     assert msgs[-1]["content"] == "he go /no_think"
+
+
+def test_explain_messages_use_target_language_and_include_both_texts():
+    msgs = build_messages("explain", "he go", target="vi", no_think=False,
+                          corrected="He goes.")
+    assert "Vietnamese" in msgs[0]["content"]
+    assert "he go" in msgs[-1]["content"]
+    assert "He goes." in msgs[-1]["content"]

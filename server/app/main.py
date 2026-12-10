@@ -11,12 +11,15 @@ from .config import Settings, load_settings
 from .llm import LLMClient, LLMError
 from .prompts import LANGUAGES, build_messages, resolve_target
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+DEFAULT_TEMPERATURE = 0.2
+RETRY_TEMPERATURE = 0.7  # retries ask for a different wording
 
 
 class TextRequest(BaseModel):
     text: str
     stream: bool = True
+    retry: bool = False
 
     @field_validator("text")
     @classmethod
@@ -34,6 +37,11 @@ class CorrectRequest(TextRequest):
     pass
 
 
+class ExplainRequest(TextRequest):
+    corrected: str
+    lang: Literal["en", "vi"] = "vi"
+
+
 def create_app(settings: Settings, llm) -> FastAPI:
     app = FastAPI(title="LingoNest", version=VERSION)
 
@@ -49,10 +57,11 @@ def create_app(settings: Settings, llm) -> FastAPI:
         if len(text) > settings.max_input_chars:
             raise HTTPException(413, f"text exceeds {settings.max_input_chars} characters")
 
-    async def respond(messages, stream: bool, meta: dict):
-        if not stream:
+    async def respond(messages, req: TextRequest, meta: dict):
+        temperature = RETRY_TEMPERATURE if req.retry else DEFAULT_TEMPERATURE
+        if not req.stream:
             try:
-                result = "".join([c async for c in llm.stream(messages)])
+                result = "".join([c async for c in llm.stream(messages, temperature)])
             except LLMError as e:
                 raise HTTPException(502, str(e))
             return {"result": result.strip(), **meta}
@@ -63,7 +72,7 @@ def create_app(settings: Settings, llm) -> FastAPI:
             if meta:
                 yield ev({"type": "meta", **meta})
             try:
-                async for chunk in llm.stream(messages):
+                async for chunk in llm.stream(messages, temperature):
                     yield ev({"type": "delta", "text": chunk})
             except LLMError as e:
                 yield ev({"type": "error", "message": str(e)})
@@ -86,7 +95,7 @@ def create_app(settings: Settings, llm) -> FastAPI:
             "name": "lingonest",
             "version": VERSION,
             "model": llm.model,
-            "modes": ["translate", "correct"],
+            "modes": ["translate", "correct", "explain"],
             "languages": list(LANGUAGES),
             "max_input_chars": settings.max_input_chars,
         }
@@ -96,13 +105,21 @@ def create_app(settings: Settings, llm) -> FastAPI:
         check_length(req.text)
         target = resolve_target(req.text, req.target)
         messages = build_messages("translate", req.text, target, settings.llm_no_think)
-        return await respond(messages, req.stream, {"target": target})
+        return await respond(messages, req, {"target": target})
 
     @app.post("/v1/correct", dependencies=[Depends(require_token)])
     async def correct(req: CorrectRequest):
         check_length(req.text)
         messages = build_messages("correct", req.text, None, settings.llm_no_think)
-        return await respond(messages, req.stream, {})
+        return await respond(messages, req, {})
+
+    @app.post("/v1/explain", dependencies=[Depends(require_token)])
+    async def explain(req: ExplainRequest):
+        check_length(req.text)
+        check_length(req.corrected)
+        messages = build_messages("explain", req.text, req.lang, settings.llm_no_think,
+                                  corrected=req.corrected)
+        return await respond(messages, req, {})
 
     return app
 

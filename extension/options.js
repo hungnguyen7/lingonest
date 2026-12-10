@@ -6,13 +6,22 @@ const fields = Object.keys(DEFAULTS);
 
 const show = (text, cls = "") => { status.textContent = text; status.className = cls; };
 
+const read = (k) => {
+  const el = document.getElementById(k);
+  return el.type === "checkbox" ? el.checked : el.value.trim();
+};
+const write = (k, v) => {
+  const el = document.getElementById(k);
+  if (el.type === "checkbox") el.checked = v; else el.value = v;
+};
+
 loadSettings().then((s) => {
-  for (const k of fields) document.getElementById(k).value = s[k];
+  for (const k of fields) write(k, s[k]);
 });
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const s = Object.fromEntries(fields.map((k) => [k, document.getElementById(k).value.trim()]));
+  const s = Object.fromEntries(fields.map((k) => [k, read(k)]));
   try {
     s.serverUrl = normalizeServerUrl(s.serverUrl);
   } catch (err) {

@@ -1,0 +1,32 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { addEntry } from "../lib/history.js";
+
+const entry = (text, extra = {}) => ({ mode: "translate", text, result: "r", target: "vi", at: 1, ...extra });
+
+test("new entries go first", () => {
+  const list = addEntry([entry("old")], entry("new"));
+  assert.deepEqual(list.map((e) => e.text), ["new", "old"]);
+});
+
+test("does not mutate the original list", () => {
+  const list = [entry("a")];
+  addEntry(list, entry("b"));
+  assert.equal(list.length, 1);
+});
+
+test("a repeated request replaces the older copy", () => {
+  const list = addEntry([entry("a", { result: "old" }), entry("b")], entry("a", { result: "new" }));
+  assert.deepEqual(list.map((e) => [e.text, e.result]), [["a", "new"], ["b", "r"]]);
+});
+
+test("same text in another mode or target is kept", () => {
+  const list = addEntry([entry("a"), entry("a", { target: "en" })], entry("a", { mode: "correct", target: undefined }));
+  assert.equal(list.length, 3);
+});
+
+test("keeps at most max entries", () => {
+  let list = [];
+  for (let i = 0; i < 5; i++) list = addEntry(list, entry(String(i)), 3);
+  assert.deepEqual(list.map((e) => e.text), ["4", "3", "2"]);
+});

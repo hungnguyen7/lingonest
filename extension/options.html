@@ -11,7 +11,10 @@
     fieldset { border: 1px solid #8884; border-radius: 8px; margin: 16px 0; padding: 12px 16px; }
     legend { font-weight: 600; padding: 0 4px; }
     label { display: block; margin: 10px 0 4px; font-weight: 500; }
-    input { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border-radius: 6px;
+    select { font: inherit; padding: 4px 6px; border-radius: 6px; }
+    label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin-top: 14px; }
+    label.check input { width: auto; }
+    input:not([type=checkbox]) { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border-radius: 6px;
       border: 1px solid #8886; }
     small { opacity: .7; }
     button { font: inherit; padding: 6px 16px; border-radius: 6px; border: 0; background: #1f6feb;
@@ -44,13 +47,24 @@
       <small>Only needed if the hostname is protected by Cloudflare Access.</small>
     </fieldset>
 
+    <fieldset>
+      <legend>Preferences</legend>
+      <label for="explainLang">Explain grammar fixes in</label>
+      <select id="explainLang">
+        <option value="vi">Vietnamese</option>
+        <option value="en">English</option>
+      </select>
+      <label class="check"><input id="historyEnabled" type="checkbox"> Keep history of recent requests</label>
+      <small>Stored only in this browser (last 50 items). View or clear it in the popup.</small>
+    </fieldset>
+
     <button type="submit">Save &amp; test connection</button>
     <div id="status" role="status"></div>
   </form>
 
   <fieldset>
     <legend>How to use</legend>
-    Select text, then right-click → <b>LingoNest: Translate</b> or <b>LingoNest: Fix grammar</b>.<br>
+    Click the LingoNest icon to type or paste text, or select text on a page, then right-click → <b>LingoNest: Translate</b> or <b>LingoNest: Fix grammar</b>.<br>
     Shortcuts: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> translate,
     <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> fix grammar
     (change them at <code>chrome://extensions/shortcuts</code>).

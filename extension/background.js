@@ -1,5 +1,7 @@
 import { buildHeaders, loadSettings, originPattern } from "./lib/settings.js";
 import { createSSEParser } from "./lib/sse.js";
+import { buildRequest } from "./lib/request.js";
+import { HISTORY_KEY, addEntry } from "./lib/history.js";
 
 const MENU = {
   translate: "LingoNest: Translate",
@@ -17,7 +19,6 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 chrome.contextMenus.onClicked.addListener((info, tab) =>
   run(tab, info.menuItemId, info.frameId ?? 0));
 chrome.commands.onCommand.addListener((command, tab) => run(tab, command, 0));
-chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === "lingonest:options") chrome.runtime.openOptionsPage();
@@ -45,7 +46,8 @@ chrome.runtime.onConnect.addListener((port) => {
   port.onMessage.addListener((msg) => stream(port, msg, ctrl.signal));
 });
 
-async function stream(port, { mode, text, target }, signal) {
+// msg: { mode, text, target?, retry?, corrected?, lang? }
+async function stream(port, msg, signal) {
   const send = (m) => { try { port.postMessage(m); } catch { /* panel closed */ } };
   const s = await loadSettings();
   if (!s.serverUrl || !s.apiToken) {
@@ -55,10 +57,15 @@ async function stream(port, { mode, text, target }, signal) {
     return send({ type: "error", message: "Permission to reach the server is missing.", needsSetup: true });
   }
 
-  const body = mode === "translate" ? { text, target: target || "auto" } : { text };
+  let path, body;
+  try {
+    ({ path, body } = buildRequest({ ...msg, lang: msg.lang || s.explainLang }));
+  } catch (e) {
+    return send({ type: "error", message: e.message });
+  }
   let res;
   try {
-    res = await fetch(`${s.serverUrl}/v1/${mode}`, {
+    res = await fetch(`${s.serverUrl}${path}`, {
       method: "POST",
       headers: buildHeaders(s),
       body: JSON.stringify(body),
@@ -73,7 +80,15 @@ async function stream(port, { mode, text, target }, signal) {
     return send({ type: "error", message: await describeFailure(res) });
   }
 
-  const feed = createSSEParser(send);
+  let result = "", target;
+  const feed = createSSEParser((ev) => {
+    if (ev.type === "meta") target = ev.target;
+    if (ev.type === "delta") result += ev.text;
+    if (ev.type === "done" && s.historyEnabled && msg.mode !== "explain") {
+      saveHistory({ mode: msg.mode, text: msg.text, result: result.trim(), target, at: Date.now() });
+    }
+    send(ev);
+  });
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   try {
     for (;;) {
@@ -84,6 +99,11 @@ async function stream(port, { mode, text, target }, signal) {
   } catch (e) {
     if (!signal.aborted) send({ type: "error", message: `Connection lost: ${e.message}` });
   }
+}
+
+async function saveHistory(entry) {
+  const { [HISTORY_KEY]: list = [] } = await chrome.storage.local.get(HISTORY_KEY);
+  await chrome.storage.local.set({ [HISTORY_KEY]: addEntry(list, entry) });
 }
 
 async function describeFailure(res) {

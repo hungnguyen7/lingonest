@@ -64,6 +64,25 @@
 
   // ---------- panel ----------
 
+  const flipLang = (lang) => (lang === "en" ? "vi" : "en");
+
+  // Streams one request through the background worker.
+  function request(msg, { onMeta, onDelta, onDone, onError }) {
+    const port = chrome.runtime.connect({ name: "lingonest" });
+    current.ports.add(port);
+    // Our own disconnect() does not fire onDisconnect here, so untrack explicitly.
+    const end = () => { port.disconnect(); current?.ports.delete(port); };
+    port.onMessage.addListener((ev) => {
+      if (ev.type === "meta") onMeta?.(ev);
+      else if (ev.type === "delta") onDelta?.(ev.text);
+      else if (ev.type === "done") { onDone?.(); end(); }
+      else if (ev.type === "error") { onError?.(ev); end(); }
+    });
+    port.onDisconnect.addListener(() => current?.ports.delete(port));
+    port.postMessage(msg);
+    return port;
+  }
+
   function start(mode) {
     close();
     const selection = captureSelection();
@@ -72,35 +91,63 @@
       ui.showError("Select some text first.");
       return;
     }
+    run(ui, selection, { mode, text: selection.text });
+  }
 
-    const port = chrome.runtime.connect({ name: "lingonest" });
-    current.port = port;
-    let result = "";
-
-    port.onMessage.addListener((ev) => {
-      if (ev.type === "meta" && ev.target) {
-        ui.setTitle(`${TITLES.translate} → ${LANG[ev.target] || ev.target}`);
-      } else if (ev.type === "delta") {
-        result += ev.text;
-        ui.setText(result);
-      } else if (ev.type === "done") {
+  // Runs translate/correct and fills the panel. Called again for retry and flip.
+  function run(ui, selection, req) {
+    for (const p of current.ports) p.disconnect();
+    current.ports.clear();
+    ui.reset();
+    let result = "", target = req.target;
+    request(req, {
+      onMeta(ev) {
+        target = ev.target;
+        ui.setTitle(`${TITLES.translate} → ${LANG[target] || target}`);
+      },
+      onDelta(text) { result += text; ui.setText(result); },
+      onError(ev) { ui.showError(ev.message, ev.needsSetup); },
+      onDone() {
         result = result.trim();
-        ui.finish(mode, selection, result);
-        port.disconnect();
-      } else if (ev.type === "error") {
-        ui.showError(ev.message, ev.needsSetup);
-        port.disconnect();
-      }
+        const changed = result !== selection.text.trim();
+        if (req.mode === "correct") ui.showDiff(selection.text.trim(), result);
+        else ui.setText(result);
+
+        if (req.mode === "translate" && target) {
+          ui.setFlip(`⇄ ${LANG[flipLang(target)]}`, () =>
+            run(ui, selection, { mode: "translate", text: req.text, target: flipLang(target) }));
+        }
+        if (req.mode === "correct" && changed) {
+          const explain = ui.button("Explain", () => {
+            explain.disabled = true;
+            const out = ui.explainArea();
+            let text = "";
+            request({ mode: "explain", text: selection.text.trim(), corrected: result }, {
+              onDelta(t) { text += t; out.textContent = text; },
+              onDone() { if (!text.trim()) out.textContent = "No explanation returned."; },
+              onError(ev) { out.textContent = ev.message; out.className = "explain error"; },
+            });
+          });
+        }
+        ui.button("Retry", () => run(ui, selection, { ...req, target, retry: true }));
+        const copy = ui.button("Copy", async () => {
+          try {
+            await navigator.clipboard.writeText(result);
+            copy.textContent = "Copied";
+          } catch {
+            copy.textContent = "Copy failed";
+          }
+        });
+        if (selection.replace) {
+          ui.button("Replace", () => { close(); selection.replace(result); }, true);
+        }
+      },
     });
-    port.onDisconnect.addListener(() => {
-      if (current?.port === port) current.port = null;
-    });
-    port.postMessage({ mode, text: selection.text });
   }
 
   function close() {
     if (!current) return;
-    current.port?.disconnect();
+    for (const p of current.ports) p.disconnect();
     current.host.remove();
     document.removeEventListener("keydown", onKey, true);
     current = null;
@@ -118,39 +165,64 @@
       <div class="panel" role="dialog" aria-label="LingoNest">
         <header>
           <span class="title"></span>
-          <button class="x" title="Close (Esc)" aria-label="Close">×</button>
+          <span class="tools">
+            <button class="flip" hidden></button>
+            <button class="x" title="Close (Esc)" aria-label="Close">×</button>
+          </span>
         </header>
-        <div class="body"><span class="muted">Working…</span></div>
+        <div class="scroll"><div class="body"></div></div>
         <footer hidden></footer>
       </div>`;
     document.documentElement.appendChild(host);
-    current = { host, port: null };
+    current = { host, ports: new Set() };
     document.addEventListener("keydown", onKey, true);
 
     const panel = root.querySelector(".panel");
+    const scroll = root.querySelector(".scroll");
     const body = root.querySelector(".body");
     const footer = root.querySelector("footer");
     const title = root.querySelector(".title");
-    title.textContent = TITLES[mode];
+    const flip = root.querySelector(".flip");
     root.querySelector(".x").addEventListener("click", close);
     // Keep the page selection intact when clicking inside the panel.
     panel.addEventListener("mousedown", (e) => e.preventDefault());
-
     place(panel, rect);
 
-    const button = (label, onClick, primary = false) => {
-      const b = document.createElement("button");
-      b.textContent = label;
-      if (primary) b.className = "primary";
-      b.addEventListener("click", onClick);
-      footer.appendChild(b);
-      footer.hidden = false;
-      return b;
-    };
-
-    return {
+    const ui = {
+      reset() {
+        title.textContent = TITLES[mode];
+        body.className = "body";
+        body.innerHTML = '<span class="muted">Working…</span>';
+        footer.innerHTML = "";
+        footer.hidden = true;
+        flip.hidden = true;
+        scroll.querySelector(".explain")?.remove();
+      },
       setTitle(t) { title.textContent = t; },
       setText(t) { body.textContent = t; },
+      showDiff(original, corrected) { renderDiff(body, original, corrected); },
+      setFlip(label, onClick) {
+        flip.textContent = label;
+        flip.title = "Translate in the other direction";
+        flip.onclick = onClick;
+        flip.hidden = false;
+      },
+      button(label, onClick, primary = false) {
+        const b = document.createElement("button");
+        b.textContent = label;
+        if (primary) b.className = "primary";
+        b.addEventListener("click", onClick);
+        footer.appendChild(b);
+        footer.hidden = false;
+        return b;
+      },
+      explainArea() {
+        const out = document.createElement("div");
+        out.className = "explain";
+        out.textContent = "Explaining…";
+        scroll.appendChild(out);
+        return out;
+      },
       showError(message, needsSetup = false) {
         body.innerHTML = "";
         const p = document.createElement("div");
@@ -158,34 +230,15 @@
         p.textContent = message;
         body.appendChild(p);
         if (needsSetup) {
-          button("Open settings", () => {
+          ui.button("Open settings", () => {
             chrome.runtime.sendMessage({ type: "lingonest:options" });
             close();
           }, true);
         }
       },
-      finish(mode, selection, result) {
-        if (mode === "correct") {
-          renderDiff(body, selection.text.trim(), result);
-        } else {
-          body.textContent = result;
-        }
-        const copy = button("Copy", async () => {
-          try {
-            await navigator.clipboard.writeText(result);
-            copy.textContent = "Copied";
-          } catch {
-            copy.textContent = "Copy failed";
-          }
-        });
-        if (selection.replace) {
-          button("Replace", () => {
-            close();
-            selection.replace(result);
-          }, true);
-        }
-      },
     };
+    ui.reset();
+    return ui;
   }
 
   function renderDiff(body, original, corrected) {
@@ -228,8 +281,14 @@
     .x { border: 0; background: none; font-size: 18px; line-height: 1; cursor: pointer;
       color: inherit; opacity: .6; padding: 0 4px; }
     .x:hover { opacity: 1; }
-    .body { padding: 12px; max-height: 300px; overflow: auto; white-space: pre-wrap;
-      word-wrap: break-word; }
+    .scroll { max-height: 320px; overflow: auto; }
+    .body, .explain { padding: 12px; white-space: pre-wrap; word-wrap: break-word; }
+    .explain { border-top: 1px dashed #d0d7de; font-size: 13px; }
+    .tools { display: flex; align-items: center; gap: 6px; }
+    .flip { font: inherit; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 6px;
+      border: 1px solid #d0d7de; background: none; color: inherit; cursor: pointer; }
+    .flip[hidden] { display: none; }
+    footer button:disabled { opacity: .5; cursor: default; }
     .muted { color: #656d76; }
     .error { color: #cf222e; }
     del { background: #ffebe9; color: #82071e; text-decoration: line-through; }
@@ -243,6 +302,7 @@
     @media (prefers-color-scheme: dark) {
       .panel { color: #e6edf3; background: #161b22; border-color: #30363d; }
       header, footer { border-color: #21262d; }
+      .explain, .flip { border-color: #30363d; }
       .muted { color: #8b949e; }
       .error { color: #ff7b72; }
       del { background: rgba(248,81,73,.2); color: #ffa198; }

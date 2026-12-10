@@ -3,6 +3,8 @@ export const DEFAULTS = {
   apiToken: "",
   cfClientId: "",
   cfClientSecret: "",
+  historyEnabled: true,
+  explainLang: "vi",
 };
 
 export function normalizeServerUrl(raw) {

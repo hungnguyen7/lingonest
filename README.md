@@ -36,13 +36,16 @@ lingonest/
 
 ## Features
 
-- Translate EN ↔ VI (direction detected automatically)
-- Fix English grammar, shown as a word-level diff
+- Translate EN ↔ VI (direction detected automatically, ⇄ to flip it)
+- Fix English grammar, shown as a word-level diff, with an on-demand **Explain** (Vietnamese or English)
+- **Retry** for a different wording
 - Replace the selection in place (inputs, textareas, Gmail/Slack-style editors)
+- DeepL-style **popup** (click the toolbar icon): type or paste text, `Ctrl+Enter` to run
+- **History** of the last 50 requests, stored only in the browser (can be turned off)
 - Streaming responses
 - Right-click menu and shortcuts: `Alt+Shift+T` translate, `Alt+Shift+G` fix grammar
 
-Planned: tone rewrite (formal / casual), DeepL-style input page, Firefox.
+Planned: tone rewrite (formal / casual), glossary, Firefox.
 
 ## Server setup (home server, Docker)
 
@@ -100,8 +103,11 @@ All `/v1/*` endpoints require `Authorization: Bearer <API_TOKEN>`.
 |---|---|---|---|
 | GET | `/health` | | No auth |
 | GET | `/v1/info` | | Version, model, limits |
-| POST | `/v1/translate` | `{"text", "target": "auto"\|"en"\|"vi", "stream": true}` | |
-| POST | `/v1/correct` | `{"text", "stream": true}` | |
+| POST | `/v1/translate` | `{"text", "target": "auto"\|"en"\|"vi", "stream", "retry"}` | |
+| POST | `/v1/correct` | `{"text", "stream", "retry"}` | |
+| POST | `/v1/explain` | `{"text", "corrected", "lang": "vi"\|"en", "stream"}` | Explains each grammar fix |
+
+`stream` defaults to `true`. `retry: true` uses a higher temperature to get a different wording.
 
 With `stream: true` (default) the response is Server-Sent Events, each `data:` line a JSON object: `{"type":"meta","target":"vi"}` (translate only), `{"type":"delta","text":"..."}`, then `{"type":"done"}` or `{"type":"error","message":"..."}`. With `stream: false` the response is `{"result": "...", "target": "vi"}`.
 

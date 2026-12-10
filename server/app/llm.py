@@ -76,9 +76,9 @@ class LLMClient:
             transport=transport,
         )
 
-    async def stream(self, messages: list[dict]):
+    async def stream(self, messages: list[dict], temperature: float = 0.2):
         body = {"model": self.model, "messages": messages,
-                "stream": True, "temperature": 0.2}
+                "stream": True, "temperature": temperature}
         think = ThinkFilter()
         try:
             async with self._client.stream("POST", "chat/completions", json=body) as r:

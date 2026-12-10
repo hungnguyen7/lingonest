@@ -53,3 +53,18 @@ def test_stream_raises_llm_error_on_backend_failure():
     client = LLMClient("http://llm/v1", "m", transport=transport)
     with pytest.raises(LLMError, match="500"):
         collect(client, [])
+
+
+def test_stream_sends_requested_temperature():
+    seen = {}
+
+    def handler(request):
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, content=sse("x"))
+
+    client = LLMClient("http://llm/v1", "m", transport=httpx.MockTransport(handler))
+
+    async def go():
+        return [c async for c in client.stream([], temperature=0.7)]
+    asyncio.run(go())
+    assert seen["body"]["temperature"] == 0.7

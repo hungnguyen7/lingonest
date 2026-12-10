@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>LingoNest</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <nav>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="translate">Translate</button>
+      <button role="tab" data-tab="correct">Fix grammar</button>
+      <button role="tab" data-tab="history">History</button>
+    </div>
+    <button id="settings" class="icon" title="Settings" aria-label="Settings">⚙</button>
+  </nav>
+
+  <section id="work">
+    <div class="row" id="langRow">
+      <label for="target">To</label>
+      <select id="target">
+        <option value="auto">Auto (EN ⇄ VI)</option>
+        <option value="en">English</option>
+        <option value="vi">Vietnamese</option>
+      </select>
+      <button id="swap" class="ghost" title="Swap: translate the result back" disabled>⇄ Swap</button>
+    </div>
+    <textarea id="input" rows="5" placeholder="Type or paste text…" spellcheck="false"></textarea>
+    <div class="row between">
+      <small id="count" class="muted"></small>
+      <span>
+        <small class="muted">Ctrl+Enter</small>
+        <button id="run" class="primary">Translate</button>
+      </span>
+    </div>
+    <div id="output" hidden>
+      <div id="result" class="box"></div>
+      <div id="explanation" class="box explain" hidden></div>
+      <div class="row end" id="actions">
+        <button id="explain" hidden>Explain</button>
+        <button id="retry">Retry</button>
+        <button id="copy">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="historyView" hidden>
+    <div class="row between">
+      <small id="historyNote" class="muted"></small>
+      <button id="clearHistory" class="ghost">Clear</button>
+    </div>
+    <ul id="historyList"></ul>
+  </section>
+
+  <script src="lib/diff.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

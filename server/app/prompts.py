@@ -45,8 +45,24 @@ def _translate_system(target: str) -> str:
     )
 
 
-def build_messages(mode: str, text: str, target: str | None, no_think: bool) -> list[dict]:
-    if mode == "translate":
+def _explain_system(lang_code: str) -> str:
+    lang = LANGUAGES[lang_code]
+    return (
+        "You are a friendly English teacher. The user gives an original English text "
+        "and its corrected version. Explain each correction briefly as a bullet list, "
+        "one line per change, in the format `wrong → right: reason`. Skip parts that "
+        "did not change. If nothing changed, say the text is already correct. "
+        f"Write the explanations in {lang}."
+    )
+
+
+def build_messages(mode: str, text: str, target: str | None, no_think: bool,
+                   corrected: str | None = None) -> list[dict]:
+    """target: output language for translate, explanation language for explain."""
+    if mode == "explain":
+        text = f"Original:\n{text}\n\nCorrected:\n{corrected}"
+        messages = [{"role": "system", "content": _explain_system(target)}]
+    elif mode == "translate":
         messages = [{"role": "system", "content": _translate_system(target)}]
     elif mode == "correct":
         messages = [{"role": "system", "content": _CORRECT_SYSTEM}]

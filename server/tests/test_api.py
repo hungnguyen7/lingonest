@@ -18,9 +18,11 @@ class FakeLLM:
         self.chunks = chunks
         self.fail = fail
         self.calls = []
+        self.temperatures = []
 
-    async def stream(self, messages):
+    async def stream(self, messages, temperature=0.2):
         self.calls.append(messages)
+        self.temperatures.append(temperature)
         if self.fail:
             raise LLMError("backend down")
         for c in self.chunks:
@@ -59,7 +61,7 @@ def test_info_reports_model_and_features():
     client, _ = make()
     info = client.get("/v1/info", headers=AUTH).json()
     assert info["model"] == "fake-model"
-    assert set(info["modes"]) == {"translate", "correct"}
+    assert set(info["modes"]) == {"translate", "correct", "explain"}
     assert info["max_input_chars"] == 5000
 
 
@@ -131,3 +133,44 @@ def test_load_settings_reads_env():
                        "LLM_NO_THINK": "false", "MAX_INPUT_CHARS": "100"})
     assert (s.api_token, s.llm_model, s.llm_no_think, s.max_input_chars) == \
         ("t", "gemma3:4b", False, 100)
+
+
+def test_default_request_uses_low_temperature():
+    client, llm = make()
+    client.post("/v1/correct", headers=AUTH, json={"text": "x", "stream": False})
+    assert llm.temperatures == [0.2]
+
+
+def test_retry_uses_higher_temperature():
+    client, llm = make()
+    client.post("/v1/translate", headers=AUTH,
+                json={"text": "x", "stream": False, "retry": True})
+    assert llm.temperatures == [0.7]
+
+
+def test_explain_streams_and_defaults_to_vietnamese():
+    client, llm = make(FakeLLM(chunks=("- go → goes",)))
+    r = client.post("/v1/explain", headers=AUTH,
+                    json={"text": "he go", "corrected": "He goes."})
+    assert events(r) == [{"type": "delta", "text": "- go → goes"}, {"type": "done"}]
+    assert "Vietnamese" in llm.calls[0][0]["content"]
+
+
+def test_explain_in_english_when_asked():
+    client, llm = make()
+    client.post("/v1/explain", headers=AUTH,
+                json={"text": "he go", "corrected": "He goes.", "lang": "en", "stream": False})
+    assert "English" in llm.calls[0][0]["content"]
+
+
+def test_explain_requires_corrected_text():
+    client, _ = make()
+    r = client.post("/v1/explain", headers=AUTH, json={"text": "he go"})
+    assert r.status_code == 422
+
+
+def test_explain_checks_length_of_corrected_text():
+    client, _ = make(max_input_chars=10)
+    r = client.post("/v1/explain", headers=AUTH,
+                    json={"text": "short", "corrected": "x" * 11})
+    assert r.status_code == 413
