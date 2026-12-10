@@ -1,16 +1,20 @@
 """LingoNest HTTP API."""
 import json
 import secrets
+from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, field_validator
 
 from .config import Settings, load_settings
 from .llm import LLMClient, LLMError, LLMKeyError
 from .lookup import parse_lookup
 from .prompts import LANGUAGES, TONES, build_messages, resolve_target
+
+SITE_DIR = Path(__file__).resolve().parent.parent / "site"
 
 VERSION = "0.4.0"
 MAX_WORD_CHARS = 64
@@ -220,6 +224,10 @@ def create_app(settings: Settings, llm) -> FastAPI:
             except ValueError as e:
                 error = e
         raise HTTPException(502, f"model returned an invalid dictionary entry: {error}")
+
+    # The landing page, at / of the same hostname. Mounted last: the API routes above win.
+    if SITE_DIR.is_dir():
+        app.mount("/", StaticFiles(directory=SITE_DIR, html=True), name="site")
 
     return app
 

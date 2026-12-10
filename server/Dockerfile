@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY eval ./eval
+COPY site ./site
 RUN useradd --system --uid 10001 app
 USER app
 

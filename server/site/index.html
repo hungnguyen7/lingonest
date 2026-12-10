@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LingoNest: dịch Anh ↔ Việt và sửa ngữ pháp ngay trên trang web</title>
+  <meta name="description" content="Tiện ích trình duyệt cho Chrome, Edge và Firefox: dịch Anh ↔ Việt, sửa ngữ pháp tiếng Anh, viết lại văn bản và tra từ, ngay trên trang bạn đang đọc.">
+  <link rel="icon" href="images/logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap row">
+      <a class="brand" href="#"><img src="images/logo.png" alt="" width="28" height="28">LingoNest</a>
+      <nav>
+        <a href="#tinh-nang">Tính năng</a>
+        <a href="#cai-dat">Cài đặt</a>
+        <a href="#tu-dung">Tự dựng server</a>
+        <a href="https://github.com/hungnguyen7/lingonest">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">Tiện ích cho Chrome, Edge, Brave và Firefox</p>
+          <h1>Dịch Anh ↔ Việt và sửa ngữ pháp, ngay trên trang bạn đang đọc</h1>
+          <p class="lead">Bôi đen một đoạn chữ, bấm biểu tượng LingoNest: bản dịch, câu đã sửa
+            hoặc cách viết lại hiện ra ngay cạnh đó. Không phải chép sang tab khác.</p>
+          <div class="buttons">
+            <a class="btn primary" href="#chrome">Cài cho Chrome / Edge</a>
+            <a class="btn" href="#firefox">Cài cho Firefox</a>
+          </div>
+          <p class="note">Miễn phí, mã nguồn mở. Chạy qua server LingoNest do bạn hoặc
+            đồng nghiệp dựng.</p>
+        </div>
+        <img class="shot hero-shot" src="images/translate.png" width="600"
+          alt="Bảng dịch của LingoNest mở ngay dưới đoạn văn tiếng Anh được bôi đen">
+      </div>
+    </section>
+
+    <section id="tinh-nang">
+      <div class="wrap">
+        <h2>Làm được gì</h2>
+        <div class="features">
+          <article>
+            <h3>Dịch Anh ↔ Việt</h3>
+            <p>Tự nhận chiều dịch: chữ có dấu tiếng Việt thì dịch sang tiếng Anh, còn lại dịch
+              sang tiếng Việt. Bấm ⇄ để đổi chiều.</p>
+          </article>
+          <article>
+            <h3>Sửa ngữ pháp</h3>
+            <p>Sửa ngữ pháp, chính tả, dấu câu và tô rõ từng chỗ đã đổi. Bấm <b>Explain</b>
+              để xem vì sao, bằng tiếng Việt.</p>
+          </article>
+          <article>
+            <h3>Viết lại theo giọng văn</h3>
+            <p>Trang trọng, thân mật, lịch sự, ngắn gọn… hoặc theo phong cách bạn tự mô tả và
+              lưu lại để dùng lần sau.</p>
+          </article>
+          <article>
+            <h3>Tra từ trong ngữ cảnh</h3>
+            <p>Bôi đen một từ: phiên âm, nghĩa <em>trong đúng câu bạn đang đọc</em>, ví dụ song
+              ngữ và phát âm.</p>
+          </article>
+          <article>
+            <h3>Thay thế tại chỗ</h3>
+            <p>Trong ô soạn thảo (Gmail, Slack, Teams…): gõ tiếng Việt, bấm phím tắt, đoạn chữ
+              thành tiếng Anh ngay tại chỗ. <kbd>Ctrl</kbd>+<kbd>Z</kbd> để hoàn tác.</p>
+          </article>
+          <article>
+            <h3>Cửa sổ dịch nhanh</h3>
+            <p>Bấm biểu tượng trên thanh công cụ để dán đoạn dài, dịch hoặc sửa, và xem lại 50
+              kết quả gần nhất.</p>
+          </article>
+        </div>
+
+        <div class="gallery">
+          <figure>
+            <img class="shot" src="images/grammar.png" alt="Sửa ngữ pháp, các chỗ thay đổi được tô màu">
+            <figcaption>Sửa ngữ pháp, thấy rõ từng chỗ đổi</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/rewrite-style.png" alt="Viết lại một tin nhắn theo phong cách tự đặt">
+            <figcaption>Viết lại theo phong cách của bạn</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/dictionary.png" alt="Thẻ tra từ với phiên âm và nghĩa trong ngữ cảnh">
+            <figcaption>Tra từ theo ngữ cảnh</figcaption>
+          </figure>
+          <figure>
+            <img class="shot" src="images/popup.png" alt="Cửa sổ dịch nhanh trên thanh công cụ">
+            <figcaption>Cửa sổ dịch nhanh</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="cai-dat" class="alt">
+      <div class="wrap">
+        <h2>Cài đặt trong 3 bước</h2>
+
+        <div class="steps">
+          <article id="chrome">
+            <span class="num">1a</span>
+            <h3>Chrome, Edge, Brave</h3>
+            <ol>
+              <li><a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip">Tải lingonest-extension.zip</a>
+                rồi giải nén vào một thư mục cố định, ví dụ <code>lingonest-extension</code>
+                trong thư mục người dùng. Đừng xoá thư mục này sau khi cài.</li>
+              <li>Mở <code>chrome://extensions</code> và bật <b>Developer mode</b>.</li>
+              <li>Bấm <b>Load unpacked</b>, chọn thư mục có file <code>manifest.json</code>.</li>
+            </ol>
+            <p class="small"><a href="https://github.com/hungnguyen7/lingonest/blob/main/docs/setup.md#from-a-release">Hướng dẫn chi tiết, kèm lệnh cho từng hệ điều hành</a></p>
+          </article>
+
+          <article id="firefox">
+            <span class="num">1b</span>
+            <h3>Firefox</h3>
+            <ol>
+              <li><a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-firefox.xpi">Tải lingonest-firefox.xpi</a>
+                (đã được Mozilla ký).</li>
+              <li>Kéo file vừa tải vào cửa sổ Firefox, hoặc <code>about:addons</code> → ⚙ →
+                <b>Install Add-on From File…</b></li>
+              <li>Bấm <b>Add</b>. Từ đó Firefox tự cập nhật LingoNest.</li>
+            </ol>
+          </article>
+
+          <article>
+            <span class="num">2</span>
+            <h3>Nhập Settings</h3>
+            <p>Bấm biểu tượng LingoNest → ⚙ và nhập:</p>
+            <dl class="settings">
+              <dt>Server URL</dt>
+              <dd><code id="serverUrl">https://lingonest.hungnlab.cloud</code>
+                <button type="button" class="copy" data-copy="serverUrl">Copy</button></dd>
+              <dt>API token</dt>
+              <dd>Xin người quản lý server.</dd>
+              <dt>Groq API key</dt>
+              <dd>Key riêng của bạn, miễn phí tại
+                <a href="https://console.groq.com/keys">console.groq.com/keys</a>.</dd>
+            </dl>
+            <p>Bấm <b>Save &amp; test connection</b>: thấy “Connected · Groq key OK” là xong.</p>
+          </article>
+
+          <article>
+            <span class="num">3</span>
+            <h3>Dùng thử</h3>
+            <p>Tải lại các tab đang mở, bôi đen một đoạn chữ bất kỳ rồi bấm biểu tượng
+              LingoNest hiện ra bên cạnh. Hoặc chuột phải → <b>LingoNest</b>.</p>
+            <p>Muốn dùng phím tắt? LingoNest không đặt sẵn phím nào, để không trùng với phím
+              của trình duyệt: Settings → <b>How to use</b> → <b>Change shortcuts</b>.</p>
+          </article>
+        </div>
+
+        <div class="callout">
+          <h3>Máy công ty báo “Blocked before reaching the server”?</h3>
+          <p>Proxy của công ty đang chặn server. Hãy nhờ IT cho phép địa chỉ trên. Nếu công ty
+            cho dùng Groq, bạn cũng có thể chạy server ngay trên máy mình: một lệnh, không cần
+            Docker.
+            <a href="https://github.com/hungnguyen7/lingonest/blob/main/docs/local-setup.md">Chạy server trên máy của bạn</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tu-dung">
+      <div class="wrap two">
+        <div>
+          <h2>Tự dựng server riêng</h2>
+          <p>LingoNest gồm tiện ích trình duyệt và một server nhỏ (FastAPI) giữ phần prompt,
+            xác thực và gửi văn bản tới mô hình ngôn ngữ. Server chạy được với:</p>
+          <ul>
+            <li><b>Groq</b>: miễn phí, không cần GPU. Mỗi người dùng nhập key Groq của mình,
+              server không lưu key nào.</li>
+            <li><b>Ollama</b> trên máy của bạn: văn bản không rời khỏi máy chủ của bạn.</li>
+            <li>Bất kỳ API tương thích OpenAI nào khác.</li>
+          </ul>
+          <p>Chạy bằng Docker trên VPS hoặc máy ở nhà, đưa ra Internet qua Cloudflare Tunnel;
+            hoặc chạy ngay trên máy cá nhân.</p>
+          <div class="buttons">
+            <a class="btn" href="https://github.com/hungnguyen7/lingonest/blob/main/docs/setup.md">Hướng dẫn dựng server</a>
+            <a class="btn" href="https://github.com/hungnguyen7/lingonest/blob/main/docs/local-setup.md">Chạy trên máy cá nhân</a>
+          </div>
+        </div>
+        <figure>
+          <img class="shot" src="images/settings-server.png" alt="Trang Settings: Server URL, API token và Groq API key, đã kết nối">
+          <figcaption>Settings sau khi kết nối thành công</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="rieng-tu" class="alt">
+      <div class="wrap">
+        <h2>Quyền riêng tư</h2>
+        <ul class="privacy">
+          <li>Văn bản chỉ được gửi khi bạn chọn một thao tác, tới server bạn nhập trong
+            Settings. Nếu server dùng Groq, văn bản được chuyển tiếp tới Groq.</li>
+          <li>Server không lưu văn bản. Lịch sử chỉ nằm trong trình duyệt của bạn, và có thể tắt.</li>
+          <li>Key Groq chỉ nằm trong trình duyệt của bạn, được gửi kèm mỗi yêu cầu và không
+            bao giờ được lưu trên server. Người quản lý server vẫn có thể đọc được nó khi nó đi
+            qua, nên chỉ dùng server của người bạn tin.</li>
+          <li>Tiện ích cần quyền trên mọi trang để hiện biểu tượng khi bạn bôi đen chữ; nó chỉ
+            theo dõi thao tác bôi đen.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap row">
+      <span>LingoNest · mã nguồn mở</span>
+      <a href="https://github.com/hungnguyen7/lingonest">github.com/hungnguyen7/lingonest</a>
+    </div>
+  </footer>
+
+  <script>
+    // This page is served by the LingoNest server itself: its address is the Server URL.
+    document.getElementById("serverUrl").textContent = location.origin;
+    for (const b of document.querySelectorAll("button.copy")) {
+      b.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
+        b.textContent = "Đã copy";
+        setTimeout(() => { b.textContent = "Copy"; }, 1500);
+      });
+    }
+  </script>
+</body>
+</html>
