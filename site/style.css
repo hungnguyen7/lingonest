@@ -114,11 +114,6 @@ section.alt .steps article { background: var(--bg); }
   color: var(--accent-text); font-weight: 700; font-size: .85rem; margin-bottom: 10px;
 }
 .small { font-size: .9rem; margin: .5rem 0 0; }
-.callout {
-  margin-top: 28px; padding: 20px 22px; border-radius: 12px;
-  background: var(--accent-soft); border: 1px solid var(--accent-border);
-}
-.callout p { margin: 0; }
 
 /* own server */
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
