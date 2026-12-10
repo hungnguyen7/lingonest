@@ -1,0 +1,215 @@
+# LingoNest setup
+
+How to run the LingoNest server, install the browser extension, and maintain both. For what
+LingoNest does and how to use it, see the [README](../README.md).
+
+- [How it fits together](#how-it-fits-together)
+- [Server](#server)
+- [Choosing a model](#choosing-a-model)
+- [Exposing the server](#exposing-the-server)
+- [Extension](#extension)
+- [Updating](#updating)
+- [Quality eval](#quality-eval)
+- [API](#api)
+- [Development](#development)
+
+## How it fits together
+
+```
+Browser extension (Chrome / Edge / Brave, Manifest V3)
+   │  HTTPS + bearer token
+   ▼
+Cloudflare Tunnel / reverse proxy / Tailscale
+   ▼
+LingoNest server (FastAPI, Docker): prompts, auth, streaming
+   ▼
+LLM backend, any OpenAI-compatible API: Ollama (bundled) / llama.cpp / vLLM / cloud
+```
+
+The server makes no assumption about where it runs or where the model lives:
+
+- All server config comes from environment variables (see `server/.env.example`). It talks
+  to the model through an OpenAI-compatible API, so swapping Ollama for vLLM or a cloud
+  provider is a config change. The API and the model can run on different machines.
+- Auth is always on: every `/v1/*` call needs the bearer token, even on a LAN. TLS is
+  terminated in front of the server (Cloudflare Tunnel, Caddy, …).
+- The server stores no text. History lives only in the browser.
+- The extension's server URL and token are entered in its Settings page, never hardcoded.
+
+## Server
+
+Requirements: Docker with Compose. A GPU is optional: a 4-core CPU runs a 4B model at
+roughly 1–4 s per sentence; leave about 4 GB of free RAM for it.
+
+```bash
+git clone git@github.com:hungnguyen7/lingonest.git
+cd lingonest/server
+cp .env.example .env
+sed -i "s/^API_TOKEN=.*/API_TOKEN=$(openssl rand -hex 32)/" .env
+
+docker compose up -d --build                      # CPU
+# docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build   # NVIDIA GPU
+
+docker compose exec ollama ollama pull qwen3:4b-instruct   # once, ~2.5 GB
+curl http://127.0.0.1:8080/health                 # {"status":"ok"}
+```
+
+The server listens on `127.0.0.1:8080` only. If that port is taken, set `PORT=` in `.env`.
+
+Quick test (uses the token from `.env`):
+
+```bash
+TOKEN=$(grep ^API_TOKEN .env | cut -d= -f2)
+curl -s http://127.0.0.1:8080/v1/correct -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"text":"he go to school yesterday","stream":false}'
+```
+
+### Settings (`.env`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `API_TOKEN` | *(required)* | Bearer token the extension sends. The server refuses to start without it. |
+| `PORT` | `8080` | Host port, bound to `127.0.0.1`. |
+| `LLM_BASE_URL` | `http://ollama:11434/v1` | Any OpenAI-compatible endpoint. |
+| `LLM_MODEL` | `qwen3:4b-instruct` | Model name at that endpoint. |
+| `LLM_API_KEY` | *(empty)* | Only for cloud backends. |
+| `LLM_NO_THINK` | `false` | Appends `/no_think` to prompts, for hybrid thinking models that honour it. |
+| `LLM_TIMEOUT` | `120` | Seconds to wait for the model. |
+| `MAX_INPUT_CHARS` | `5000` | Longest text accepted. |
+
+### Using a model elsewhere
+
+To use a model on another machine or a cloud API, point `LLM_BASE_URL` at it (and set
+`LLM_API_KEY` if needed); the bundled `ollama` service can then be removed from
+`docker-compose.yml`.
+
+## Choosing a model
+
+Use a **non-thinking** model. A thinking model reasons for minutes before every answer on a
+CPU: with current Ollama the `qwen3:4b` tag is the thinking-only Qwen3-4B-Thinking-2507 and
+ignores `/no_think`, so use `qwen3:4b-instruct`.
+
+To try another model: `docker compose exec ollama ollama pull gemma3:4b`, set
+`LLM_MODEL=gemma3:4b` in `.env`, then `docker compose up -d`. Compare models with the
+[quality eval](#quality-eval) before switching.
+
+## Exposing the server
+
+The extension needs an HTTPS URL. Two ways with Cloudflare:
+
+**Tunnel managed in the dashboard.** In Cloudflare Zero Trust → Networks → Tunnels → your
+tunnel → **Public Hostname**, add:
+
+| Field | Value |
+|---|---|
+| Hostname | `lingonest.<your-domain>` |
+| Service | `http://localhost:8080` |
+
+If `cloudflared` itself runs in Docker, `localhost` is the cloudflared container: attach it
+to the compose network (`server_default`) and use `http://lingonest:8080` instead.
+
+**Tunnel run next to the server** (on a host where `cloudflared tunnel login` was done):
+
+```bash
+cloudflared tunnel create lingonest                 # writes ~/.cloudflared/<id>.json
+mkdir -p data/cloudflared && mv ~/.cloudflared/<id>.json data/cloudflared/creds.json && chmod 600 data/cloudflared/creds.json
+cloudflared tunnel route dns lingonest lingonest.<your-domain>
+echo "TUNNEL_ID=<id>" >> .env                       # plus HOST_UID/HOST_GID if your uid is not 1000
+docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
+```
+
+Optional extra layer: protect the hostname with a Cloudflare Access application using a
+**Service Auth** policy, create a service token, and enter its Client ID and Secret in the
+extension's Settings.
+
+## Extension
+
+Chrome, Edge or Brave (Chrome 116 or later).
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. **Load unpacked** → select the `extension/` folder.
+3. The Settings page opens: enter the server URL (`https://lingonest.<your-domain>`) and the
+   API token (`API_TOKEN` from the server's `.env`), then **Save & test connection**. It
+   shows the model name when the connection works.
+4. Refresh the tabs that were already open, so the selection icon appears on them.
+
+**Shortcuts.** Chrome assigns the default shortcuts only when the extension is first
+installed, and skips any combination another extension already uses. Check them, or set
+your own, at `chrome://extensions/shortcuts` (Settings → **Change shortcuts**).
+
+**Permissions.** The selection icon has to run on every page, so the extension asks for
+access to all sites ("Read and change all your data on all websites"). The script on pages
+only watches for a text selection to show the icon; nothing is sent to your server until
+you choose an action.
+
+## Updating
+
+- **Extension:** `git pull`, then reload LingoNest in `chrome://extensions` and refresh open
+  tabs. Settings are kept. Default shortcuts that changed apply only to a fresh install;
+  set them by hand at `chrome://extensions/shortcuts`.
+- **Server:** `git pull` in `server/`, then
+  `docker compose up -d --build` (add `-f docker-compose.yml -f docker-compose.tunnel.yml`
+  when you run the tunnel this way). `.env` and `data/` are kept.
+
+## Quality eval
+
+`server/eval/` runs a set of test sentences (`eval/cases.jsonl`) through one or more models
+with the server's own prompts, checks the outputs automatically (right language, no Chinese
+characters leaking in, expected keywords, correct sentences left unchanged, concise
+rewrites actually shorter, valid dictionary JSON) and writes a Markdown report with every
+output side by side plus timings.
+
+Run it inside the server container, where Ollama is reachable:
+
+```bash
+cd lingonest/server
+docker compose exec ollama ollama pull gemma3:4b          # any extra model to compare
+docker compose exec lingonest python -m eval.run --models qwen3:4b-instruct,gemma3:4b --out /tmp/eval
+docker compose cp lingonest:/tmp/eval ./eval/results/latest
+# open eval/results/latest/report.md
+```
+
+Options: `--only translate,correct` to run some modes, `--no-think on|off` (default: the
+server's `LLM_NO_THINK`), `--cases my-cases.jsonl`. Add your own real sentences to
+`cases.jsonl`: they are the best test of what you actually write. Run the eval again after
+every prompt or model change. On a CPU, keep one model loaded at a time.
+
+## API
+
+All `/v1/*` endpoints require `Authorization: Bearer <API_TOKEN>`.
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/health` | | No auth |
+| GET | `/v1/info` | | Version, model, tones, limits |
+| POST | `/v1/translate` | `{"text", "target": "auto"\|"en"\|"vi", "stream", "retry"}` | |
+| POST | `/v1/correct` | `{"text", "stream", "retry"}` | |
+| POST | `/v1/explain` | `{"text", "corrected", "lang": "vi"\|"en", "stream"}` | Explains each grammar fix |
+| POST | `/v1/rewrite` | `{"text", "tone", "stream", "retry"}` | `tone`: one of the presets in `/v1/info` |
+| POST | `/v1/lookup` | `{"word", "context", "target": "auto"\|"en"\|"vi"}` | JSON only (no streaming) |
+
+`stream` defaults to `true`. `retry: true` uses a higher temperature to get a different
+wording.
+
+With `stream: true` the response is Server-Sent Events, each `data:` line a JSON object:
+`{"type":"meta","target":"vi"}` (translate only), `{"type":"delta","text":"..."}`, then
+`{"type":"done"}` or `{"type":"error","message":"..."}`. With `stream: false` the response
+is `{"result": "...", "target": "vi"}`.
+
+## Development
+
+```
+lingonest/
+├── extension/   # Browser extension (Manifest V3, plain JS, no build step)
+├── server/      # FastAPI wrapper around an OpenAI-compatible LLM backend
+└── docs/
+```
+
+```bash
+# server
+cd server && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pytest
+
+# extension (Node 20+)
+cd extension && npm test
+```
