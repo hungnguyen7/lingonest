@@ -13,3 +13,7 @@ __pycache__/
 *.crx
 *.pem
 server/data/
+
+# Superpowers working docs (local only)
+docs/superpowers/
+.superpowers/
