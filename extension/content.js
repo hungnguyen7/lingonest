@@ -372,8 +372,9 @@ button.x:hover { color: var(--fg); }
     }
     function send(msg) { request(msg, {
       onMeta(ev) {
-        target = ev.target;
-        ui.setTitle(`${LANG[flipLang(target)]} → ${LANG[target] || target}`);
+        if (ev.target) target = ev.target;
+        const title = globalThis.LingoWords.directionTitle(ev.target);
+        if (title) ui.setTitle(title);
       },
       onDelta(text) { result += text; ui.stream(result); },
       onError(ev) { ui.showError(ev.message, ev.needsSetup); },

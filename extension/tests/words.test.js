@@ -54,3 +54,15 @@ test("extractSentence caps very long sentences around the word", () => {
   assert.ok(s.length <= 300, String(s.length));
   assert.ok(s.includes("WORD"));
 });
+
+test("directionTitle names the translation direction", () => {
+  const { directionTitle } = globalThis.LingoWords;
+  assert.equal(directionTitle("vi"), "English → Vietnamese");
+  assert.equal(directionTitle("en"), "Vietnamese → English");
+});
+
+test("directionTitle is null without a target language (rewrite sends only its tone)", () => {
+  const { directionTitle } = globalThis.LingoWords;
+  assert.equal(directionTitle(undefined), null);
+  assert.equal(directionTitle("fr"), null);
+});

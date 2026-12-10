@@ -28,5 +28,13 @@
     return text.slice(s, e).replace(/\s+/g, " ").trim();
   }
 
-  globalThis.LingoWords = { lookupWord, extractSentence };
+  // Panel title for a translation: "English → Vietnamese". Null when the server named no
+  // target language (rewrite only reports its tone).
+  const LANG = { en: "English", vi: "Vietnamese" };
+  function directionTitle(target) {
+    if (!LANG[target]) return null;
+    return `${LANG[target === "en" ? "vi" : "en"]} → ${LANG[target]}`;
+  }
+
+  globalThis.LingoWords = { lookupWord, extractSentence, directionTitle };
 })();
