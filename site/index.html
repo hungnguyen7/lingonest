@@ -6,7 +6,7 @@
   <title>LingoNest: bôi đen là dịch, sửa ngữ pháp trong trình duyệt</title>
   <meta name="description" content="Tiện ích cho Chrome, Edge và Firefox. Bôi đen chữ trên bất kỳ trang nào để dịch, sửa ngữ pháp hoặc viết lại.">
   <link rel="icon" href="images/logo.png?v=0.9.0">
-  <link rel="stylesheet" href="style.css?v=0.9.1">
+  <link rel="stylesheet" href="style.css?v=0.9.2">
 </head>
 <body>
   <header class="top">
@@ -144,14 +144,39 @@
             <h3>Dùng thử</h3>
             <p>Tải lại các tab đang mở. Bôi đen một đoạn chữ bất kỳ và bấm vào biểu tượng LingoNest
               hiện ra bên cạnh, hoặc chuột phải rồi chọn <b>LingoNest</b>.</p>
-            <p>Phím tắt không được đặt sẵn. Muốn dùng thì vào Settings, mục <b>How to use</b>,
-              bấm <b>Change shortcuts</b>.</p>
+            <p>Muốn dùng phím tắt thì xem <a href="#phim-tat">phần ngay bên dưới</a>.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section id="groq">
+    <section id="phim-tat">
+      <div class="wrap two">
+        <div>
+          <h2>Dùng phím tắt cho nhanh</h2>
+          <p>LingoNest không đặt sẵn phím tắt nào, bạn tự chọn phím mình thích. Trên Chrome, mở
+            <code>chrome://extensions/shortcuts</code> và gán phím cho từng lệnh. Trên Firefox,
+            vào <code>about:addons</code>, bấm ⚙ rồi chọn <b>Manage Extension Shortcuts</b>.</p>
+          <p>Có năm lệnh để gán:</p>
+          <ul>
+            <li>Dịch đoạn đang bôi đen</li>
+            <li>Sửa ngữ pháp</li>
+            <li>Tra từ</li>
+            <li>Dịch rồi thay luôn đoạn chữ trong ô soạn tin</li>
+            <li>Sửa ngữ pháp rồi thay luôn</li>
+          </ul>
+          <p class="small">Trong video dùng <kbd>Alt</kbd>+<kbd>Shift</kbd> kèm một chữ cái. Bạn
+            chọn tổ hợp nào cũng được, miễn là trình duyệt chưa dùng phím đó.</p>
+        </div>
+        <video class="shot" autoplay muted loop playsinline preload="metadata"
+          poster="media/shortcuts-poster.jpg?v=0.9.0" width="1280" height="800"
+          aria-label="Video: gán phím tắt cho LingoNest trong Chrome, rồi dùng phím tắt để dịch, tra từ, sửa ngữ pháp và thay chữ ngay trong ô soạn tin.">
+          <source src="media/shortcuts.mp4?v=0.9.0" type="video/mp4">
+        </video>
+      </div>
+    </section>
+
+    <section id="groq" class="alt">
       <div class="wrap two">
         <div>
           <h2>Vì sao cần key Groq?</h2>
@@ -168,7 +193,7 @@
       </div>
     </section>
 
-    <section id="rieng-tu" class="alt">
+    <section id="rieng-tu">
       <div class="wrap">
         <h2>Quyền riêng tư</h2>
         <ul class="privacy">
