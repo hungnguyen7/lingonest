@@ -89,6 +89,16 @@ In Cloudflare Zero Trust → Networks → Tunnels → your tunnel → **Public H
 
 If `cloudflared` itself runs in Docker (not on the host), `localhost` is the cloudflared container: attach it to the compose network (`server_default`) and use `http://lingonest:8080` instead.
 
+Or run a locally managed tunnel next to the server, on a host where `cloudflared tunnel login` was done:
+
+```bash
+cloudflared tunnel create lingonest                 # writes ~/.cloudflared/<id>.json
+mkdir -p data/cloudflared && mv ~/.cloudflared/<id>.json data/cloudflared/creds.json && chmod 600 data/cloudflared/creds.json
+cloudflared tunnel route dns lingonest lingonest.<your-domain>
+echo "TUNNEL_ID=<id>" >> .env                       # plus HOST_UID/HOST_GID if your uid is not 1000
+docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
+```
+
 Optional extra layer: protect the hostname with a Cloudflare Access application using a **Service Auth** policy, create a service token, and enter its Client ID / Secret in the extension settings.
 
 ### Running elsewhere
