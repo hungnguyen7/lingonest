@@ -3,12 +3,31 @@ import { createSSEParser } from "./lib/sse.js";
 import { buildRequest } from "./lib/request.js";
 import { HISTORY_KEY, addEntry, historyEntry } from "./lib/history.js";
 import "./lib/tones.js";
+import "./lib/styles.js";
 
-const { TONES } = globalThis.LingoTones;
+const Styles = globalThis.LingoStyles;
 
 const MODES = ["translate", "lookup", "correct", "rewrite"];
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  await buildMenus();
+  if (reason === "install") chrome.runtime.openOptionsPage();
+});
+
+// Rebuild the menu when styles change, so the Rewrite submenu lists them.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && Object.keys(changes).some((k) => k.startsWith(Styles.PREFIX))) buildMenus();
+});
+
+let building = Promise.resolve();
+function buildMenus() {
+  // Serialized: two quick changes must not interleave removeAll and create.
+  building = building.then(createMenus, createMenus);
+  return building;
+}
+
+async function createMenus() {
+  const styles = Styles.fromStorage(await chrome.storage.sync.get(null));
   await chrome.contextMenus.removeAll();
   const contexts = ["selection", "editable"];
   chrome.contextMenus.create({ id: "root", title: "LingoNest", contexts });
@@ -19,16 +38,15 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   chrome.contextMenus.create({ id: "inplace-sep", parentId: "root", type: "separator", contexts: ["editable"] });
   chrome.contextMenus.create({ id: "inplace:translate", parentId: "root", title: "Translate and replace", contexts: ["editable"] });
   chrome.contextMenus.create({ id: "inplace:correct", parentId: "root", title: "Fix grammar and replace", contexts: ["editable"] });
-  for (const t of TONES) {
-    chrome.contextMenus.create({ id: `rewrite:${t.id}`, parentId: "rewrite", title: t.label, contexts });
+  for (const item of Styles.rewriteMenu(styles)) {
+    chrome.contextMenus.create({ ...item, parentId: "rewrite", contexts });
   }
-  if (reason === "install") chrome.runtime.openOptionsPage();
-});
+}
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  const [kind, arg] = String(info.menuItemId).split(":");
+  const { kind, arg } = Styles.parseMenuId(info.menuItemId);
   if (kind === "inplace") return run(tab, arg, info.frameId ?? 0, { inplace: true });
-  run(tab, kind, info.frameId ?? 0, { tone: arg }); // e.g. "rewrite:formal"
+  run(tab, kind, info.frameId ?? 0, { tone: arg }); // e.g. "rewrite:formal", "rewrite:style:<id>"
 });
 
 // Shortcuts that replace the selection without opening the panel.
@@ -39,7 +57,10 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.type === "lingonest:options") chrome.runtime.openOptionsPage();
+  if (msg?.type === "lingonest:options") {
+    if (msg.hash) chrome.tabs.create({ url: chrome.runtime.getURL(`options.html#${msg.hash}`) });
+    else chrome.runtime.openOptionsPage();
+  }
   if (msg?.type === "lingonest:bubble" && _sender.tab) {
     run(_sender.tab, msg.mode, _sender.frameId ?? 0, { tone: msg.tone });
   }
@@ -75,7 +96,7 @@ async function run(tab, mode, frameId, { tone, inplace = false } = {}) {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [frameId] },
       files: ["ui/icons.js", "ui/panel-styles.js", "ui/lookup-card.js",
-        "lib/diff.js", "lib/tones.js", "lib/words.js", "lib/inplace.js", "content.js"],
+        "lib/diff.js", "lib/tones.js", "lib/styles.js", "lib/words.js", "lib/inplace.js", "content.js"],
     });
     await chrome.tabs.sendMessage(tab.id, { type: "lingonest:run", mode, tone, inplace }, { frameId });
   } catch (e) {

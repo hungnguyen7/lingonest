@@ -36,7 +36,22 @@
     return s ? { style: s.instruction, styleName: s.name } : { tone: "formal" };
   }
 
+  // Items of the right-click Rewrite submenu: presets, then the styles after a separator.
+  function rewriteMenu(styles) {
+    const items = globalThis.LingoTones.TONES.map((t) => ({ id: `rewrite:${t.id}`, title: t.label }));
+    if (!styles?.length) return items;
+    return [...items, { id: "rewrite-sep", type: "separator" },
+      ...styles.map((s) => ({ id: `rewrite:${PREFIX}${s.id}`, title: s.name }))];
+  }
+
+  // "rewrite:style:<id>" → { kind: "rewrite", arg: "style:<id>" }
+  function parseMenuId(id) {
+    const s = String(id), i = s.indexOf(":");
+    return i < 0 ? { kind: s, arg: undefined } : { kind: s.slice(0, i), arg: s.slice(i + 1) };
+  }
+
   const rewriteLabel = ({ tone, styleName }) => styleName || globalThis.LingoTones.toneLabel(tone);
 
-  globalThis.LingoStyles = { LIMITS, PREFIX, chars, validateStyle, fromStorage, newStyle, toRequest, rewriteLabel };
+  globalThis.LingoStyles = { LIMITS, PREFIX, chars, validateStyle, fromStorage, newStyle, toRequest, rewriteLabel,
+    rewriteMenu, parseMenuId };
 })();

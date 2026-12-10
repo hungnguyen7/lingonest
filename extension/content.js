@@ -271,7 +271,18 @@ button.x:hover { color: var(--fg); }
   const { svg } = globalThis.LingoIcons;
   const { diffWords, countChanges } = globalThis.LingoDiff;
   const flipLang = (lang) => (lang === "en" ? "vi" : "en");
-  const { TONES, toneLabel } = globalThis.LingoTones;
+  const { TONES } = globalThis.LingoTones;
+  const Styles = globalThis.LingoStyles;
+  const NEW_STYLE = "__new__";
+  let styles = [];
+  const loadStyles = () => chrome.storage.sync.get(null)
+    .then((items) => { styles = Styles.fromStorage(items); current?.session.ui?.refillTones(); })
+    .catch(() => {});
+  // Requests wait for this, so the first panel after injection still sees the styles.
+  const stylesReady = loadStyles();
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "sync" && Object.keys(changes).some((k) => k.startsWith(Styles.PREFIX))) loadStyles();
+  });
   const { lookupWord } = globalThis.LingoWords;
   const SKELETON = '<div class="skeleton"><i></i><i></i><i></i></div>';
 
@@ -349,7 +360,15 @@ button.x:hover { color: var(--fg); }
       });
     }
     let result = "", target = req.target;
-    request(req, {
+    if (req.mode === "rewrite") {
+      // Resolve the picker value once styles are loaded; the panel may close meanwhile.
+      stylesReady.then(() => {
+        if (current?.session.ui === ui) send({ ...req, ...Styles.toRequest(req.tone, styles) });
+      });
+    } else {
+      send(req);
+    }
+    function send(msg) { request(msg, {
       onMeta(ev) {
         target = ev.target;
         ui.setTitle(`${LANG[flipLang(target)]} → ${LANG[target] || target}`);
@@ -399,7 +418,7 @@ button.x:hover { color: var(--fg); }
           }, "primary");
         }
       },
-    });
+    }); }
   }
 
   function close() {
@@ -456,13 +475,23 @@ button.x:hover { color: var(--fg); }
     const $ = (sel) => root.querySelector(sel);
     const panel = $(".panel"), scroll = $(".scroll"), body = $(".body"), footer = $("footer");
     const title = $(".title"), badge = $(".badge"), chip = $(".chip"), toneSelect = $(".tone");
-    for (const t of TONES) {
-      const o = document.createElement("option");
-      o.value = t.id;
-      o.textContent = t.label;
-      o.title = t.hint;
-      toneSelect.appendChild(o);
-    }
+    const option = (value, label, title) => Object.assign(document.createElement("option"),
+      { value, textContent: label, title: title || "" });
+    // Presets, then "My styles", then "+ New style…"; keeps the selection if it still exists.
+    const fillTones = () => {
+      const keep = toneSelect.value || session.tone;
+      toneSelect.innerHTML = "";
+      for (const t of TONES) toneSelect.appendChild(option(t.id, t.label, t.hint));
+      if (styles.length) {
+        const group = Object.assign(document.createElement("optgroup"), { label: "My styles" });
+        for (const st of styles) group.appendChild(option(Styles.PREFIX + st.id, st.name, st.instruction));
+        toneSelect.appendChild(group);
+      }
+      toneSelect.appendChild(option(NEW_STYLE, "+ New style…"));
+      toneSelect.value = keep;
+      if (toneSelect.value !== keep) toneSelect.value = "formal";
+    };
+    fillTones();
     $(".x").addEventListener("click", close);
     const tabs = [...root.querySelectorAll("[data-tab]")];
     for (const b of tabs) {
@@ -516,9 +545,20 @@ button.x:hover { color: var(--fg); }
       },
       setToneSelect(tone, onChange) {
         toneSelect.value = tone;
-        toneSelect.onchange = () => onChange(toneSelect.value);
+        if (toneSelect.value !== tone) toneSelect.value = "formal"; // deleted style
+        let previous = toneSelect.value;
+        toneSelect.onchange = () => {
+          if (toneSelect.value === NEW_STYLE) {
+            toneSelect.value = previous;
+            chrome.runtime.sendMessage({ type: "lingonest:options", hash: "styles" });
+            return;
+          }
+          previous = toneSelect.value;
+          onChange(toneSelect.value);
+        };
         toneSelect.hidden = false;
       },
+      refillTones: fillTones,
       showLookup(data, word) {
         body.className = "body";
         globalThis.LingoLookup.render(body, data, { svg, fallbackWord: word });

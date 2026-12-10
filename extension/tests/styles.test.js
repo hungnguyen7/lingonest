@@ -50,3 +50,19 @@ test("rewriteLabel prefers the style name", () => {
   assert.equal(S.rewriteLabel({ tone: "formal", styleName: "IT" }), "IT");
   assert.equal(S.rewriteLabel({ tone: "polite" }), "Polite");
 });
+
+test("rewriteMenu lists presets, then a separator and the styles", () => {
+  const items = S.rewriteMenu([{ id: "a", name: "IT", instruction: "x" }]);
+  assert.deepEqual(items.slice(0, 2), [{ id: "rewrite:formal", title: "Formal" }, { id: "rewrite:casual", title: "Casual" }]);
+  assert.deepEqual(items.slice(-2), [{ id: "rewrite-sep", type: "separator" }, { id: "rewrite:style:a", title: "IT" }]);
+});
+
+test("rewriteMenu has no separator without styles", () => {
+  assert.equal(S.rewriteMenu([]).length, 8);
+});
+
+test("parseMenuId keeps everything after the first colon", () => {
+  assert.deepEqual(S.parseMenuId("rewrite:style:a"), { kind: "rewrite", arg: "style:a" });
+  assert.deepEqual(S.parseMenuId("rewrite:formal"), { kind: "rewrite", arg: "formal" });
+  assert.deepEqual(S.parseMenuId("translate"), { kind: "translate", arg: undefined });
+});
