@@ -21,14 +21,14 @@ To run the server on your own computer instead (no Docker, e.g. behind a company
 ## How it fits together
 
 ```
-Browser extension (Chrome / Edge / Brave, Manifest V3)
-   │  HTTPS + bearer token
+Browser extension (Chrome / Edge / Brave / Firefox, Manifest V3)
+   │  HTTPS + bearer token (+ the user's Groq key, if the server asks for one)
    ▼
-Cloudflare Tunnel / reverse proxy / Tailscale
+Cloudflare Tunnel / reverse proxy / Tailscale    (or nothing: server on the same computer)
    ▼
-LingoNest server (FastAPI, Docker): prompts, auth, streaming
+LingoNest server (FastAPI, Docker or run-local): prompts, auth, streaming
    ▼
-LLM backend, any OpenAI-compatible API: Ollama (bundled) / llama.cpp / vLLM / cloud
+LLM backend, any OpenAI-compatible API: Groq / Ollama (bundled) / llama.cpp / vLLM
 ```
 
 The server makes no assumption about where it runs or where the model lives:
@@ -129,7 +129,11 @@ could read them.
 
 ## Choosing a model
 
-Use a **non-thinking** model. A thinking model reasons for minutes before every answer on a
+**Groq** (free tier, no GPU needed): `openai/gpt-oss-120b` is fast and translates well; set it
+up as in [Using a model elsewhere](#using-a-model-elsewhere) or
+[Sharing with colleagues](#sharing-with-colleagues).
+
+**Ollama** on your own machine: use a **non-thinking** model. A thinking model reasons for minutes before every answer on a
 CPU: with current Ollama the `qwen3:4b` tag is the thinking-only Qwen3-4B-Thinking-2507 and
 ignores `/no_think`, so use `qwen3:4b-instruct`.
 
@@ -269,7 +273,10 @@ or the browser uses. Assign your own at `chrome://extensions/shortcuts` (Setting
 
 **Work computers.** Managed Chrome may block Developer mode or extensions that do not
 come from the Chrome Web Store: check `chrome://policy` for `ExtensionDeveloperModeSettings`
-and `ExtensionInstallBlocklist`. The network there must also reach your server URL.
+and `ExtensionInstallBlocklist`. The network there must also reach your server URL: a
+company proxy that blocks it makes the connection test say "Blocked before reaching the
+server (HTTP 403)". Ask IT to allow the hostname, or run the server on that computer as in
+[local-setup.md](local-setup.md).
 
 **Permissions.** The selection icon has to run on every page, so the extension asks for
 access to all sites ("Read and change all your data on all websites"). The script on pages
@@ -278,7 +285,9 @@ you choose an action.
 
 ## Updating
 
-- **Extension:** unzip the new release over the same folder (or `git pull`), then reload
+- **Extension (Firefox):** nothing to do: Firefox updates it from the release, as it does
+  other add-ons (`about:addons` → ⚙ → **Check for Updates** to do it now).
+- **Extension (Chrome, Edge, Brave):** unzip the new release over the same folder (or `git pull`), then reload
   LingoNest in `chrome://extensions` (the ⟳ button on its card) and refresh open tabs. On
   Linux or macOS:
 
@@ -291,6 +300,7 @@ you choose an action.
   Files dropped from a release stay behind in the folder but do no harm. Settings, styles and history are
   kept: the extension id is fixed by the `key` in `manifest.json`, whatever the folder. Shortcuts you
   assigned are kept.
+- **Server on your own computer** (run-local): see [local-setup.md](local-setup.md#updating).
 - **Server:** `git pull` in `server/`, then
   `docker compose up -d --build` (add `-f docker-compose.yml -f docker-compose.tunnel.yml`
   when you run the tunnel this way). `.env` and `data/` are kept.

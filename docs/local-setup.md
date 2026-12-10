@@ -31,7 +31,8 @@ network either. Also make sure your company allows sending text to an outside AI
   `lingonest` (for example `C:\Users\<you>\lingonest` or `~/lingonest`). Or `git clone` the
   repository.
 - **A Groq API key**, free at [console.groq.com/keys](https://console.groq.com/keys).
-- **The extension**, installed as in [docs/setup.md](setup.md#from-a-release).
+- **The extension**, installed as in [docs/setup.md](setup.md#from-a-release) (Chrome, Edge,
+  Brave) or [Firefox](setup.md#firefox).
 
 ## First run
 

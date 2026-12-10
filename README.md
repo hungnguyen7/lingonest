@@ -1,8 +1,10 @@
 # LingoNest
 
-Translate English ↔ Vietnamese, fix English grammar and rewrite text on any web page, with a
-language model you host yourself. A DeepL-style browser extension for Chrome, Edge,
-Brave and Firefox, backed by your own server: your text goes only to your server, never to a third party.
+Translate English ↔ Vietnamese, fix English grammar and rewrite text on any web page. A
+DeepL-style browser extension for Chrome, Edge, Brave and Firefox, backed by your own
+LingoNest server. The server runs the language model itself (Ollama) or passes the text
+to a model API such as Groq: your text goes to your server and to the model provider you
+chose, nowhere else.
 
 **Installing:** download the latest
 [extension zip](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip),
@@ -107,7 +109,8 @@ A style is a name plus a short description of how to write, for example **IT sim
 |---|---|
 | <img src="docs/images/settings-styles.png" alt="A saved style named IT simple in Settings" width="420"> | <img src="docs/images/rewrite-style.png" alt="The panel rewriting a message with the IT simple style" width="420"> |
 
-Edit or delete styles in Settings. They sync with your Chrome profile, up to 20 styles.
+Edit or delete styles in Settings. They sync with your browser profile (Chrome sync, or your
+Firefox account), up to 20 styles.
 Short, concrete descriptions work best ("short sentences, no emoji, keep technical terms").
 
 ### Settings
@@ -126,11 +129,12 @@ Toolbar icon → ⚙, or right-click the toolbar icon → Options:
 
 ## Privacy
 
-- Text is sent only to the server you configure, and only when you choose an action.
+- Text is sent only to the server you configure, and only when you choose an action. If
+  that server uses a model API such as Groq, it passes the text on to it.
 - If the server uses your own Groq key, the key goes to that server with each request and
   on to Groq. It is kept in this browser only (not synced) and never stored on the server.
 - The server stores nothing; history stays in your browser.
 - The extension can read every page so that the selection icon works, but it only watches
   for a selection.
 
-Planned: a vocabulary notebook, Firefox.
+Planned: a vocabulary notebook.
