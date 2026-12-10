@@ -46,7 +46,7 @@ def render_markdown(results: list[dict], meta: dict | None = None) -> str:
         by_case[r["case"]["id"]].append(r)
     for case_id, recs in by_case.items():
         case = recs[0]["case"]
-        detail = case.get("target") or case.get("tone") or ""
+        detail = case.get("target") or case.get("style") or case.get("tone") or ""
         lines.append(f"### {case_id} · {case['mode']}{' · ' + detail if detail else ''}")
         if case.get("note"):
             lines.append(f"_{case['note']}_")

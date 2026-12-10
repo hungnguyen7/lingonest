@@ -129,3 +129,17 @@ def test_no_think_follows_server_setting_unless_overridden():
     assert resolve_no_think(None, {"LLM_NO_THINK": "true"}) is True
     assert resolve_no_think("on", {}) is True
     assert resolve_no_think("off", {"LLM_NO_THINK": "true"}) is False
+
+
+def test_run_case_passes_style_to_prompt():
+    llm = FakeLLM(["ok"])
+    case = {"id": "s", "mode": "rewrite", "style": "use IT terms", "text": "x"}
+    asyncio.run(run_case(llm, case, no_think=False))
+    assert "use IT terms" in llm.calls[0][0][0]["content"]
+
+
+def test_report_shows_style_of_case():
+    from eval.report import render_markdown
+    rec = {"case": {"id": "s", "mode": "rewrite", "style": "use IT terms", "text": "x"},
+           "model": "m", "output": "y", "failures": [], "first_token_s": 0.1, "total_s": 0.2}
+    assert "### s · rewrite · use IT terms" in render_markdown([rec], {"date": "d", "backend": "b", "cases": 1})

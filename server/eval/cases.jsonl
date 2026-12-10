@@ -1,5 +1,5 @@
 # LingoNest eval cases: one JSON object per line. Lines starting with # are ignored.
-# Fields: id, mode (translate|correct|rewrite|lookup), text, target, tone, context, note,
+# Fields: id, mode (translate|correct|rewrite|lookup), text, target, tone, style, context, note,
 # expect: lang, contains, contains_any, not_contains, unchanged, max_ratio, in_context_any.
 # Add your own real sentences here: they are the best test of what you actually write.
 
@@ -30,3 +30,5 @@
 {"id": "lk-01", "mode": "lookup", "text": "run", "context": "She runs a small software company in Hanoi.", "expect": {"in_context_any": ["điều hành", "quản lý", "vận hành", "điều khiển"]}}
 {"id": "lk-02", "mode": "lookup", "text": "bank", "context": "We had a picnic on the bank of the river.", "expect": {"in_context_any": ["bờ"]}}
 {"id": "lk-03", "mode": "lookup", "text": "deprecated", "context": "This API is deprecated and will be removed in v3.", "expect": {"in_context_any": ["không còn", "lỗi thời", "ngừng", "không được khuyến khích", "bị loại bỏ"]}}
+{"id": "rw-style-it", "mode": "rewrite", "style": "basic but advanced when using IT technology words", "text": "we make the app go faster by keep the data in memory so it not need to ask the database every time", "expect": {"contains_any": ["cache", "caching", "in-memory"]}}
+{"id": "rw-style-vi", "mode": "rewrite", "style": "ngắn gọn, thân thiện, xưng mình", "text": "Tôi xin thông báo rằng cuộc họp sẽ được dời sang thứ Năm.", "expect": {"lang": "vi", "contains_any": ["thứ Năm", "thứ 5"]}}

@@ -29,7 +29,8 @@ async def run_case(llm, case: dict, no_think: bool) -> dict:
     if mode in ("translate", "lookup"):
         target = resolve_target(text, case.get("target", "auto"))
     messages = build_messages(mode, text, target, no_think,
-                              tone=case.get("tone"), context=case.get("context"))
+                              tone=case.get("tone"), context=case.get("context"),
+                              style=case.get("style"))
     start = time.perf_counter()
     first, out = None, ""
     try:
