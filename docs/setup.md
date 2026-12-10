@@ -112,16 +112,11 @@ Firefox 128 or later (desktop). The release has `lingonest-firefox.xpi`, signed 
 Firefox checks for new versions itself and updates LingoNest, like any other add-on: no
 need to download the new release. Settings are kept.
 
-Shortcuts: none are set by default. Assign them at `about:addons` → ⚙ → **Manage Extension
-Shortcuts** (suggestions in the [README](../README.md#keyboard-shortcuts)).
-
 To try an unsigned build (e.g. from a clone): `cd extension && npm run pack`, then in
 `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** select
 `dist/firefox/manifest.json`. It stays only until Firefox restarts.
 
-**Shortcuts.** None are set by default, so LingoNest never takes a key another extension
-or the browser uses. Assign your own at `chrome://extensions/shortcuts` (Settings →
-**Change shortcuts**); the [README](../README.md#keyboard-shortcuts) lists the commands.
+**Shortcuts.** None are set by default: see the [README](../README.md#keyboard-shortcuts).
 
 **Work computers.** Managed Chrome may block Developer mode or extensions that do not
 come from the Chrome Web Store: check `chrome://policy` for `ExtensionDeveloperModeSettings`
@@ -188,22 +183,8 @@ from the upload if the extension is ever published to the Chrome Web Store.
 
 ## Quality eval
 
-`tools/eval/` runs a set of test sentences (`cases.jsonl`) through Groq with the
-extension's own prompts, checks the outputs automatically (right language, no Chinese
-characters leaking in, expected keywords, correct sentences left unchanged, concise
-rewrites actually shorter, valid dictionary JSON) and writes a Markdown report with every
-output side by side plus timings.
-
-```bash
-cd tools/eval
-GROQ_API_KEY=gsk_... node run.mjs           # or keep the key in ~/.config/lingonest-demo.key
-node run.mjs --only translate,correct
-node run.mjs --models openai/gpt-oss-120b,openai/gpt-oss-20b
-# open results/<timestamp>/report.md
-```
-
-Add your own real sentences to `cases.jsonl`: they are the best test of what you actually
-write. Run the eval again after every prompt or model change.
+After changing a prompt, run [tools/eval](../tools/eval/README.md): it sends a fixed set of
+sentences through Groq with the extension's prompts and writes a report.
 
 ## Landing page
 
@@ -224,14 +205,14 @@ straight from disk, no restart needed. Cloudflare caches images, CSS and the vid
 `index.html` links them with `?v=<version>`: bump it when one of them changes.
 
 The demo video and the Settings and popup screenshots are recorded by
-[tools/demo-video](../tools/demo-video/README.md).
+[tools/demo-video](../tools/demo-video/README.md). The README uses the same images.
 
 ## Development
 
 ```
 lingonest/
 ├── extension/        # Browser extension (Manifest V3, plain JS, no build step)
-├── site/             # Landing page
+├── site/             # Landing page; its images/ also serve the README
 ├── deploy/           # nginx + Cloudflare Tunnel for the landing page
 ├── tools/eval/       # Prompt quality eval against Groq
 ├── tools/demo-video/ # Records the landing page video
