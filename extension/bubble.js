@@ -65,32 +65,19 @@
     hide();
     host = document.createElement("lingonest-bubble");
     const root = host.attachShadow({ mode: "closed" });
-    const word = lookupWord(text);
     root.innerHTML = `
       <style>${CSS}</style>
       <div class="wrap">
-        <button class="logo" title="LingoNest" aria-label="LingoNest">${svg("logo", 20)}</button>
-        <div class="bar" hidden>
-          <button data-mode="${word ? "lookup" : "translate"}" class="primary">
-            ${svg(word ? "book" : "translate", 15)}<span>${word ? "Look up" : "Translate"}</span></button>
-          <button data-mode="correct">${svg("spell", 15)}<span>Fix grammar</span></button>
-          <button data-mode="rewrite">${svg("pen", 15)}<span>Rewrite</span></button>
-          <span class="sep"></span>
-          <button class="icon" data-hide title="Don't show on this site" aria-label="Don't show on this site">${svg("eyeOff", 15)}</button>
-        </div>
+        <button class="logo" title="${lookupWord(text) ? "Look up with LingoNest" : "Translate with LingoNest"}"
+          aria-label="LingoNest">${svg("logo", 20)}</button>
+        <button class="hide" title="Don't show on this site" aria-label="Don't show on this site">${svg("close", 10)}</button>
       </div>`;
     const wrap = root.querySelector(".wrap");
     // Keep the page selection (and input focus) when clicking the bubble.
     wrap.addEventListener("mousedown", (e) => e.preventDefault());
-    root.querySelector(".logo").addEventListener("click", () => {
-      root.querySelector(".logo").hidden = true;
-      root.querySelector(".bar").hidden = false;
-      place(wrap, point);
-    });
-    for (const b of root.querySelectorAll("[data-mode]")) {
-      b.addEventListener("click", () => act(b.dataset.mode));
-    }
-    root.querySelector("[data-hide]").addEventListener("click", hideOnThisSite);
+    // One click opens the panel straight away; its tabs switch to other modes.
+    root.querySelector(".logo").addEventListener("click", () => act("translate"));
+    root.querySelector(".hide").addEventListener("click", hideOnThisSite);
     document.documentElement.appendChild(host);
     place(wrap, point);
   }
@@ -185,21 +172,14 @@ svg { flex-shrink: 0; display: block; }
 }
 .logo:hover { transform: scale(1.08); }
 .logo svg { border-radius: 6px; }
-.bar {
-  display: flex; align-items: center; gap: 2px; padding: 4px;
-  background: var(--bg); border-radius: 10px;
-  box-shadow: 0 8px 24px -8px rgba(0,0,0,.35), 0 0 0 1px var(--border);
+.hide {
+  position: absolute; top: -6px; right: -6px; display: grid; place-items: center;
+  width: 16px; height: 16px; padding: 0; color: var(--text-2);
+  background: var(--bg); border-radius: 50%; box-shadow: 0 0 0 1px var(--border), 0 1px 3px rgba(0,0,0,.2);
+  opacity: 0; transition: opacity .12s;
 }
-.bar button {
-  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
-  color: var(--text); background: transparent; border-radius: 7px; white-space: nowrap;
-}
-.bar button:hover { background: var(--hover); }
-.bar button svg { color: var(--text-2); }
-.bar button.primary { color: var(--accent-text); background: var(--accent-soft); }
-.bar button.primary svg { color: var(--accent); }
-.bar button.icon { padding: 0; width: 30px; justify-content: center; }
-.sep { width: 1px; height: 18px; margin: 0 2px; background: var(--border); }
+.wrap:hover .hide, .hide:focus-visible { opacity: 1; }
+.hide:hover { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .wrap, .logo { animation: none; transition: none; } }
 `;
 })();

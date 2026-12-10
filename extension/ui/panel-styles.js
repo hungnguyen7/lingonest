@@ -37,10 +37,26 @@ svg { flex-shrink: 0; }
 
 header {
   display: flex; align-items: center; gap: 8px;
-  height: 44px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--border);
+  height: 46px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--border);
+}
+.tabs { display: flex; gap: 2px; padding: 3px; background: var(--surface-2); border-radius: 9px; }
+.tabs button {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px;
+  font-family: inherit; font-size: 12.5px; font-weight: 500; line-height: 1;
+  color: var(--text-2); background: transparent; border: 0; border-radius: 7px; cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] {
+  color: var(--text); background: var(--bg); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--border);
+}
+.tabs button[aria-selected="true"] svg { color: var(--accent); }
+.tabs button:focus-visible { outline: none; box-shadow: var(--ring); }
+.subbar {
+  display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 12px 0 16px;
 }
 .logo svg { display: block; border-radius: 5px; }
-.title { font-size: 13px; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title { font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .title .sub { color: var(--text-2); font-weight: 500; }
 .chip {
   display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
@@ -74,7 +90,7 @@ header {
 .icon-btn:focus-visible, .btn:focus-visible, .chip:focus-visible { outline: none; box-shadow: var(--ring); }
 
 .scroll { max-height: 340px; overflow: auto; }
-.body { padding: 14px 16px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
+.body { padding: 6px 16px 14px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
 .note { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px; color: var(--text-2); }
 .note svg { color: var(--success); }
 del, ins { border-radius: 3px; padding: 0 1px; }

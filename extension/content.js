@@ -3,7 +3,9 @@
   if (globalThis.__lingonestLoaded) return;
   globalThis.__lingonestLoaded = true;
 
-  const TITLES = { translate: "Translate", correct: "Fix grammar", rewrite: "Rewrite", lookup: "Dictionary" };
+  // Sub-bar label per mode; tabs group "lookup" under Translate.
+  const TITLES = { translate: "Translation", correct: "Grammar check", rewrite: "Tone", lookup: "Dictionary" };
+  const tabOf = (mode) => (mode === "lookup" ? "translate" : mode);
   const LANG = { en: "English", vi: "Vietnamese" };
   let current = null; // { host, port }
 
@@ -112,16 +114,21 @@
     const selection = captureSelection();
     // A single word gets a dictionary card; a sentence sent to "look up" is translated.
     const word = selection ? lookupWord(selection.text) : null;
-    if (mode === "translate" && word) mode = "lookup";
-    else if (mode === "lookup" && !word) mode = "translate";
-
-    const ui = buildPanel(mode, selection?.rect);
+    const session = { selection, word, tone: tone || "formal", ui: null };
+    // Tabs in the panel switch mode on the same selection.
+    session.go = (m) => {
+      if (m === "translate" && word) return runLookup(session.ui, selection, word);
+      if (m === "lookup" && !word) m = "translate";
+      if (m === "lookup") return runLookup(session.ui, selection, word);
+      run(session.ui, selection, { mode: m, text: selection.text,
+        tone: m === "rewrite" ? session.tone : undefined });
+    };
+    session.ui = buildPanel(tabOf(mode), selection?.rect, session);
     if (!selection || !selection.text.trim()) {
-      ui.showError("Select some text first.");
+      session.ui.showError("Select some text first.");
       return;
     }
-    if (mode === "lookup") return runLookup(ui, selection, word);
-    run(ui, selection, { mode, text: selection.text, tone: mode === "rewrite" ? (tone || "formal") : undefined });
+    session.go(mode);
   }
 
   function runLookup(ui, selection, word) {
@@ -152,13 +159,16 @@
     current.ports.clear();
     ui.reset(req.mode);
     if (req.mode === "rewrite") {
-      ui.setToneSelect(req.tone, (tone) => run(ui, selection, { ...req, tone, retry: false }));
+      ui.setToneSelect(req.tone, (tone) => {
+        current.session.tone = tone;
+        run(ui, selection, { ...req, tone, retry: false });
+      });
     }
     let result = "", target = req.target;
     request(req, {
       onMeta(ev) {
         target = ev.target;
-        ui.setTitle(TITLES.translate, `→ ${LANG[target] || target}`);
+        ui.setTitle(`${LANG[flipLang(target)]} → ${LANG[target] || target}`);
       },
       onDelta(text) { result += text; ui.stream(result); },
       onError(ev) { ui.showError(ev.message, ev.needsSetup); },
@@ -215,7 +225,7 @@
     if (e.key === "Escape") close();
   }
 
-  function buildPanel(mode, rect) {
+  function buildPanel(tab, rect, session) {
     const host = document.createElement("lingonest-panel");
     const root = host.attachShadow({ mode: "closed" });
     root.innerHTML = `
@@ -223,17 +233,26 @@
       <div class="panel" role="dialog" aria-label="LingoNest">
         <header>
           <span class="logo">${svg("logo", 20)}</span>
-          <span class="title"></span>
-          <span class="badge" hidden></span>
-          <button class="chip" hidden></button>
-          <select class="tone" aria-label="Tone" hidden></select>
+          <nav class="tabs" role="tablist" aria-label="Mode">
+            <button role="tab" data-tab="translate">${svg("translate", 14)}Translate</button>
+            <button role="tab" data-tab="correct">${svg("spell", 14)}Grammar</button>
+            <button role="tab" data-tab="rewrite">${svg("pen", 14)}Rewrite</button>
+          </nav>
+          <span class="spacer"></span>
           <button class="icon-btn x" title="Close (Esc)" aria-label="Close">${svg("close")}</button>
         </header>
+        <div class="subbar">
+          <span class="title"></span>
+          <button class="chip" hidden></button>
+          <select class="tone" aria-label="Tone" hidden></select>
+          <span class="spacer"></span>
+          <span class="badge" hidden></span>
+        </div>
         <div class="scroll"><div class="body"></div></div>
         <footer hidden></footer>
       </div>`;
     document.documentElement.appendChild(host);
-    current = { host, ports: new Set() };
+    current = { host, ports: new Set(), session };
     document.addEventListener("keydown", onKey, true);
 
     const $ = (sel) => root.querySelector(sel);
@@ -247,14 +266,24 @@
       toneSelect.appendChild(o);
     }
     $(".x").addEventListener("click", close);
-    // Keep the page selection intact when clicking inside the panel.
-    panel.addEventListener("mousedown", (e) => e.preventDefault());
+    const tabs = [...root.querySelectorAll("[data-tab]")];
+    for (const b of tabs) {
+      b.addEventListener("click", () => {
+        if (b.getAttribute("aria-selected") !== "true" && session.selection?.text.trim()) session.go(b.dataset.tab);
+      });
+    }
+    // Keep the page selection intact when clicking inside the panel; a <select>
+    // still needs its mousedown to open.
+    panel.addEventListener("mousedown", (e) => {
+      if (!e.target.closest("select")) e.preventDefault();
+    });
     place(panel, rect);
 
     const add = (el) => { footer.appendChild(el); footer.hidden = false; return el; };
 
     const ui = {
       reset(m) {
+        for (const b of tabs) b.setAttribute("aria-selected", String(b.dataset.tab === tabOf(m)));
         ui.setTitle(TITLES[m]);
         body.className = "body";
         body.innerHTML = SKELETON;
@@ -342,7 +371,7 @@
         }
       },
     };
-    ui.reset(mode);
+    ui.reset(tab);
     return ui;
   }
 

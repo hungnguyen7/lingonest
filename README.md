@@ -40,7 +40,7 @@ lingonest/
 - Fix English grammar, shown as a word-level diff, with an on-demand **Explain** (Vietnamese or English)
 - **Rewrite** in a preset tone: Formal, Casual, Friendly, Polite, Concise, Confident, Simple, Academic
 - **Dictionary lookup** for single words: IPA, meaning *in the context of the sentence*, up to 3 senses with bilingual examples, pronunciation (browser text-to-speech). Selecting one word and choosing Translate shows the dictionary card automatically
-- **Selection icon**: select text on any page and a small LingoNest button appears; click it for Translate / Look up / Fix grammar / Rewrite. On by default; can be turned off or hidden per site in Settings (or with the "Don't show on this site" button)
+- **Selection icon**: select text on any page and a small LingoNest button appears; one click opens the translation (or the dictionary card for a single word). Tabs at the top of the panel switch to Grammar or Rewrite on the same text. On by default; turn it off or hide it per site in Settings, or with the small × that appears when hovering the icon
 - **Retry** for a different wording
 - Replace the selection in place (inputs, textareas, Gmail/Slack-style editors)
 - DeepL-style **popup** (click the toolbar icon): type or paste text, `Ctrl+Enter` to run
