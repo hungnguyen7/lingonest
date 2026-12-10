@@ -221,3 +221,7 @@ footer .links a:hover { color: var(--text); }
   .stage { background: var(--surface-2); }
   .stage img { -webkit-mask-image: none; mask-image: none; border: 1px solid var(--border); }
 }
+
+/* Cards inside a tinted section stand on the page colour. */
+section.alt .steps > li { background: var(--bg); }
+section.alt .browser { background: var(--surface); }
