@@ -1,8 +1,8 @@
-// Records the landing page demo video: Chrome with the extension, the demo page, a local
-// LingoNest server that calls Groq for real. See README.md in this folder.
-//   node record.mjs   →  server/site/media/demo.mp4 and demo-poster.jpg
+// Records the landing page demo video: Chrome with the extension calling Groq for real,
+// on a demo page. Also takes the Settings and popup screenshots. See README.md here.
+//   node record.mjs   →  site/media/demo.mp4, demo-poster.jpg, site/images/settings-key.png, popup.png
 import { chromium } from "playwright-core";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -25,20 +25,10 @@ for (const f of ["bubble.js", "content.js"]) {
   writeFileSync(p, readFileSync(p, "utf8").replaceAll('mode: "closed"', 'mode: "open"'));
 }
 
-// The demo page, and a LingoNest server on Groq whose key comes from the extension.
+// The demo page.
 const page = readFileSync(join(here, "page/index.html"));
 const web = createServer((_, res) => { res.setHeader("content-type", "text/html"); res.end(page); }).listen(8240, "127.0.0.1");
-const python = join(repo, "server/.venv/bin/python");
-const server = spawn(python, ["-m", "uvicorn", "app.main:build_from_env", "--factory", "--host", "127.0.0.1", "--port", "8234"], {
-  cwd: join(repo, "server"), stdio: "ignore",
-  env: { ...process.env, API_TOKEN: "demotok", LLM_BASE_URL: "https://api.groq.com/openai/v1",
-    LLM_MODEL: "openai/gpt-oss-120b", LLM_KEY_FROM_CLIENT: "true" },
-});
-for (let i = 0; ; i++) {
-  try { if ((await fetch("http://127.0.0.1:8234/health")).ok) break; } catch {}
-  if (i > 50) throw new Error("the local server did not start (server/.venv missing?)");
-  await new Promise((r) => setTimeout(r, 200));
-}
+const images = join(repo, "site/images");
 const size = { width: 960, height: 600 };
 // Full Chromium: the default headless shell cannot load extensions.
 const ctx = await chromium.launchPersistentContext("", {
@@ -49,13 +39,23 @@ let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("servicewo
 const id = sw.url().split("/")[2];
 const o = await ctx.newPage();
 await o.goto(`chrome-extension://${id}/options.html`);
-await o.fill("#serverUrl", "http://127.0.0.1:8234");
-await o.fill("#apiToken", "demotok");
 await o.fill("#llmKey", key);
 await o.click("#save");
 await o.waitForFunction(() => !document.querySelector("#status").className.includes("busy"), null, { timeout: 20000 });
 console.log("settings:", (await o.textContent("#status")).trim().slice(0, 80));
+await o.locator("section.card").first().screenshot({ path: join(images, "settings-key.png") });
 await o.close();
+
+// The toolbar popup, opened as a page at its own width.
+const pop = await ctx.newPage();
+await pop.setViewportSize({ width: 460, height: 560 });
+await pop.goto(`chrome-extension://${id}/popup.html`);
+await pop.fill("#input", "Anh gửi giúp em bản hợp đồng trước 5 giờ chiều nay nhé.");
+await pop.click("#run");
+await pop.waitForSelector("#output:not([hidden]) #actions:not([hidden])", { timeout: 20000 });
+await pop.waitForTimeout(500);
+await pop.screenshot({ path: join(images, "popup.png"), clip: await pop.locator("body").boundingBox() });
+await pop.close();
 for (const pg of ctx.pages()) if (pg.url().startsWith("chrome-extension://")) await pg.close();
 
 const p = await ctx.newPage();
@@ -140,13 +140,13 @@ frames.forEach((f, i) => {
 list += `file 'f${String(frames.length - 1).padStart(5, "0")}.jpg'\n`;
 writeFileSync(`${out}/list.txt`, list);
 await ctx.close();
-server.kill(); web.close();
+web.close();
 
-const media = join(repo, "server/site/media");
+const media = join(repo, "site/media");
 const ff = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a], { cwd: out, stdio: "inherit" });
 ff("-f", "concat", "-safe", "0", "-i", "list.txt", "-fps_mode", "cfr", "-r", "30",
   "-vf", "scale=1280:800:flags=lanczos,format=yuv420p", "-an", "-c:v", "libx264", "-crf", "27",
   "-preset", "veryslow", "-movflags", "+faststart", join(media, "demo.mp4"));
 ff("-ss", "7.5", "-i", join(media, "demo.mp4"), "-frames:v", "1", "-q:v", "4", join(media, "demo-poster.jpg"));
 rmSync(work, { recursive: true, force: true });
-console.log(`${frames.length} frames, ${(frames.at(-1).t - frames[0].t).toFixed(1)} s → server/site/media/demo.mp4`);
+console.log(`${frames.length} frames, ${(frames.at(-1).t - frames[0].t).toFixed(1)} s → site/media/demo.mp4`);

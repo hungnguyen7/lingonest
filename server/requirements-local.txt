@@ -1,3 +1,0 @@
--r requirements.txt
-# Uses the operating system's trusted certificates (company HTTPS proxies).
-truststore==0.10.*

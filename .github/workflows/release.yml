@@ -16,20 +16,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Server tests
-        working-directory: server
-        run: |
-          pip install -r requirements-dev.txt
-          pytest -q
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: Extension tests
         working-directory: extension
+        run: npm test
+      - name: Eval checks tests
+        working-directory: tools/eval
         run: npm test
 
       - name: Build zip (fails if the tag and the manifest version differ)

@@ -15,7 +15,7 @@
       <nav>
         <a href="#tinh-nang">Tính năng</a>
         <a href="#cai-dat">Cài đặt</a>
-        <a href="#tu-dung">Tự dựng server</a>
+        <a href="#rieng-tu">Quyền riêng tư</a>
         <a href="https://github.com/hungnguyen7/lingonest">GitHub</a>
       </nav>
     </div>
@@ -33,8 +33,8 @@
             <a class="btn primary" href="#chrome">Cài cho Chrome / Edge</a>
             <a class="btn" href="#firefox">Cài cho Firefox</a>
           </div>
-          <p class="note">Miễn phí, mã nguồn mở. Chạy qua server LingoNest do bạn hoặc
-            đồng nghiệp dựng.</p>
+          <p class="note">Miễn phí, mã nguồn mở. Chỉ cần một Groq API key miễn phí, không
+            cần server nào.</p>
         </div>
         <video class="shot hero-shot" autoplay muted loop playsinline preload="metadata"
           poster="media/demo-poster.jpg" width="1280" height="800"
@@ -133,19 +133,15 @@
 
           <article>
             <span class="num">2</span>
-            <h3>Nhập Settings</h3>
-            <p>Bấm biểu tượng LingoNest → ⚙ và nhập:</p>
-            <dl class="settings">
-              <dt>Server URL</dt>
-              <dd><code id="serverUrl">https://lingonest.hungnlab.cloud</code>
-                <button type="button" class="copy" data-copy="serverUrl">Copy</button></dd>
-              <dt>API token</dt>
-              <dd>Xin người quản lý server.</dd>
-              <dt>Groq API key</dt>
-              <dd>Key riêng của bạn, miễn phí tại
-                <a href="https://console.groq.com/keys">console.groq.com/keys</a>.</dd>
-            </dl>
-            <p>Bấm <b>Save &amp; test connection</b>: thấy “Connected · Groq key OK” là xong.</p>
+            <h3>Dán Groq API key</h3>
+            <ol>
+              <li>Tạo key miễn phí tại
+                <a href="https://console.groq.com/keys">console.groq.com/keys</a>
+                (chỉ cần đăng ký tài khoản).</li>
+              <li>Bấm biểu tượng LingoNest → ⚙, dán key vào ô <b>Groq API key</b>.</li>
+              <li>Bấm <b>Save &amp; test key</b>: thấy “Connected · Groq key OK” là xong.</li>
+            </ol>
+            <p class="small">Key chỉ nằm trong trình duyệt của bạn và chỉ được gửi tới Groq.</p>
           </article>
 
           <article>
@@ -159,37 +155,27 @@
         </div>
 
         <div class="callout">
-          <h3>Máy công ty báo “Blocked before reaching the server”?</h3>
-          <p>Proxy của công ty đang chặn server. Hãy nhờ IT cho phép địa chỉ trên. Nếu công ty
-            cho dùng Groq, bạn cũng có thể chạy server ngay trên máy mình: một lệnh, không cần
-            Docker.
-            <a href="https://github.com/hungnguyen7/lingonest/blob/main/docs/local-setup.md">Chạy server trên máy của bạn</a></p>
+          <h3>Máy công ty báo “Cannot reach Groq”?</h3>
+          <p>Mạng công ty đang chặn <code>api.groq.com</code>. LingoNest gọi thẳng tới Groq,
+            nên chỉ cần nhờ IT cho phép địa chỉ này.</p>
         </div>
       </div>
     </section>
 
-    <section id="tu-dung">
+    <section id="groq">
       <div class="wrap two">
         <div>
-          <h2>Tự dựng server riêng</h2>
-          <p>LingoNest gồm tiện ích trình duyệt và một server nhỏ (FastAPI) giữ phần prompt,
-            xác thực và gửi văn bản tới mô hình ngôn ngữ. Server chạy được với:</p>
-          <ul>
-            <li><b>Groq</b>: miễn phí, không cần GPU. Mỗi người dùng nhập key Groq của mình,
-              server không lưu key nào.</li>
-            <li><b>Ollama</b> trên máy của bạn: văn bản không rời khỏi máy chủ của bạn.</li>
-            <li>Bất kỳ API tương thích OpenAI nào khác.</li>
-          </ul>
-          <p>Chạy bằng Docker trên VPS hoặc máy ở nhà, đưa ra Internet qua Cloudflare Tunnel;
-            hoặc chạy ngay trên máy cá nhân.</p>
-          <div class="buttons">
-            <a class="btn" href="https://github.com/hungnguyen7/lingonest/blob/main/docs/setup.md">Hướng dẫn dựng server</a>
-            <a class="btn" href="https://github.com/hungnguyen7/lingonest/blob/main/docs/local-setup.md">Chạy trên máy cá nhân</a>
-          </div>
+          <h2>Vì sao là Groq?</h2>
+          <p>LingoNest dùng mô hình <b>gpt-oss-120b</b> chạy trên Groq: nhanh (thường chưa tới
+            một giây cho một câu), dịch Anh ↔ Việt tốt, và có gói miễn phí đủ cho việc dùng
+            hằng ngày.</p>
+          <p>Mỗi người dùng key của riêng mình, nên không ai phải trả tiền hay dựng server
+            cho người khác. Nếu dùng quá giới hạn miễn phí trong một phút, LingoNest sẽ báo
+            và bạn chỉ cần thử lại sau ít giây.</p>
         </div>
         <figure>
-          <img class="shot" src="images/settings-server.png" alt="Trang Settings: Server URL, API token và Groq API key, đã kết nối">
-          <figcaption>Settings sau khi kết nối thành công</figcaption>
+          <img class="shot" src="images/settings-key.png" alt="Trang Settings: ô Groq API key, đã kết nối">
+          <figcaption>Settings sau khi lưu key</figcaption>
         </figure>
       </div>
     </section>
@@ -198,12 +184,10 @@
       <div class="wrap">
         <h2>Quyền riêng tư</h2>
         <ul class="privacy">
-          <li>Văn bản chỉ được gửi khi bạn chọn một thao tác, tới server bạn nhập trong
-            Settings. Nếu server dùng Groq, văn bản được chuyển tiếp tới Groq.</li>
-          <li>Server không lưu văn bản. Lịch sử chỉ nằm trong trình duyệt của bạn, và có thể tắt.</li>
-          <li>Key Groq chỉ nằm trong trình duyệt của bạn, được gửi kèm mỗi yêu cầu và không
-            bao giờ được lưu trên server. Người quản lý server vẫn có thể đọc được nó khi nó đi
-            qua, nên chỉ dùng server của người bạn tin.</li>
+          <li>Văn bản chỉ được gửi khi bạn chọn một thao tác, và chỉ gửi thẳng tới Groq
+            (<code>api.groq.com</code>). Không có server trung gian nào.</li>
+          <li>Key Groq chỉ nằm trong trình duyệt của bạn.</li>
+          <li>Lịch sử chỉ nằm trong trình duyệt của bạn, và có thể tắt.</li>
           <li>Tiện ích cần quyền trên mọi trang để hiện biểu tượng khi bạn bôi đen chữ; nó chỉ
             theo dõi thao tác bôi đen.</li>
         </ul>
@@ -218,16 +202,5 @@
     </div>
   </footer>
 
-  <script>
-    // This page is served by the LingoNest server itself: its address is the Server URL.
-    document.getElementById("serverUrl").textContent = location.origin;
-    for (const b of document.querySelectorAll("button.copy")) {
-      b.addEventListener("click", async () => {
-        await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
-        b.textContent = "Đã copy";
-        setTimeout(() => { b.textContent = "Copy"; }, 1500);
-      });
-    }
-  </script>
 </body>
 </html>

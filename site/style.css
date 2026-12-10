@@ -114,14 +114,6 @@ section.alt .steps article { background: var(--bg); }
   color: var(--accent-text); font-weight: 700; font-size: .85rem; margin-bottom: 10px;
 }
 .small { font-size: .9rem; margin: .5rem 0 0; }
-.settings { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 12px 0; align-items: baseline; }
-.settings dt { font-weight: 600; }
-.settings dd { margin: 0; }
-.copy {
-  margin-left: 6px; font: inherit; font-size: .8rem; padding: 2px 10px; border-radius: 6px;
-  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer;
-}
-.copy:hover { border-color: var(--accent); }
 .callout {
   margin-top: 28px; padding: 20px 22px; border-radius: 12px;
   background: var(--accent-soft); border: 1px solid var(--accent-border);
@@ -145,6 +137,4 @@ footer { padding: 28px 0; border-top: 1px solid var(--border); color: var(--text
 }
 @media (max-width: 560px) {
   .features { grid-template-columns: 1fr; }
-  .settings { grid-template-columns: 1fr; gap: 2px; }
-  .settings dd { margin-bottom: 8px; }
 }
