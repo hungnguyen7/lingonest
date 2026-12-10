@@ -3,6 +3,10 @@
 Status: **brainstorm paused on 2026-12-10, not designed or approved yet.** Resume from
 "Open questions" below. Nothing here has been built.
 
+**Outdated premise:** these notes assume the LingoNest server, which 0.9.0 removed (the
+extension now calls Groq directly). Saved words and a phone app would need their own
+storage and hosting: decide that first when resuming.
+
 ## Why
 
 Study English conveniently **on the phone**, using material from real work on the computer:
@@ -71,4 +75,3 @@ the words looked up and the grammar mistakes made while writing with the extensi
 
 - Popup opens with a short delay: waiting for the user's details (how long, Inspect popup →
   Console errors, comparison with another extension's popup).
-- This idea predates 0.9, which removed the LingoNest server: a vocabulary notebook now needs its own storage (browser sync storage, or a small service).

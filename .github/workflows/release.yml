@@ -1,4 +1,4 @@
-# Push a tag like v0.7.0 (matching extension/manifest.json) to publish a GitHub Release
+# Push a tag like v0.10.0 (matching extension/manifest.json) to publish a GitHub Release
 # with the extension zip, and the Firefox .xpi signed by Mozilla (unlisted) when the
 # AMO_JWT_ISSUER and AMO_JWT_SECRET secrets are set. Tests must pass first.
 name: Release

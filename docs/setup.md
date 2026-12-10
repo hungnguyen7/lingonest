@@ -156,17 +156,17 @@ choose an action.
 
 ## Making a release
 
-1. Bump `version` in `extension/manifest.json` (e.g. `0.7.0`) and commit it to `main`.
+1. Bump `version` in `extension/manifest.json` (e.g. `0.10.0`) and commit it to `main`.
 2. Tag and push:
 
    ```bash
-   git tag v0.7.0 && git push origin v0.7.0
+   git tag v0.10.0 && git push origin v0.10.0
    ```
 
 The **Release** workflow (`.github/workflows/release.yml`) runs the extension and eval
 tests, refuses a tag that does not match the manifest version, builds the zip and publishes a
-GitHub Release with `lingonest-extension-0.7.0.zip` and `lingonest-extension.zip`. It also
-has Mozilla sign the Firefox package and attaches `lingonest-firefox-0.7.0.xpi`,
+GitHub Release with `lingonest-extension-0.10.0.zip` and `lingonest-extension.zip`. It also
+has Mozilla sign the Firefox package and attaches `lingonest-firefox-0.10.0.xpi`,
 `lingonest-firefox.xpi` and `updates.json` (what installed copies check for updates).
 
 To build locally: `cd extension && npm run pack` (writes to `dist/`). The zip contains
