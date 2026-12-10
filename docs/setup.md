@@ -111,7 +111,8 @@ LLM_KEY_FROM_CLIENT=true
 
 Then give each colleague:
 
-1. The extension zip, from the [latest release](https://github.com/hungnguyen7/lingonest/releases/latest).
+1. The extension zip, from the [latest release](https://github.com/hungnguyen7/lingonest/releases/latest),
+   with the [install steps](#from-a-release).
 2. Your server URL and `API_TOKEN`. The token only keeps strangers out; it spends no
    quota.
 3. A pointer to [console.groq.com/keys](https://console.groq.com/keys) to create their
@@ -164,23 +165,76 @@ extension's Settings.
 
 ## Extension
 
-Chrome, Edge or Brave (Chrome 116 or later). Get the extension either way:
+Chrome, Edge or Brave (Chrome 116 or later). Install it from a release zip (no git needed,
+e.g. on a work computer), or from a clone of the repository.
 
-- **Release zip** (no git needed, e.g. on a work computer): download
-  [lingonest-extension.zip](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip)
-  (always the latest release; versioned files are on the
-  [Releases page](https://github.com/hungnguyen7/lingonest/releases)) and unzip it into a
-  folder you keep, e.g. `~/lingonest-extension`.
-- **From the repository:** the `extension/` folder of a clone.
+### From a release
 
-Then:
+The zip holds the extension files directly, with no folder around them. Unzip it into a new,
+empty folder that you keep: the browser loads the extension from that folder every time it
+starts, so do not delete or move it after installing.
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. **Load unpacked** → select that folder.
-3. The Settings page opens: enter the server URL (`https://lingonest.<your-domain>`) and the
-   API token (`API_TOKEN` from the server's `.env`), then **Save & test connection**. It
-   shows the model name when the connection works.
-4. Refresh the tabs that were already open, so the selection icon appears on them.
+**1. Download and unzip.**
+[lingonest-extension.zip](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip)
+is always the latest release; versioned zips are on the
+[Releases page](https://github.com/hungnguyen7/lingonest/releases).
+
+Linux or macOS, in a terminal:
+
+```bash
+mkdir -p ~/lingonest-extension
+cd ~/lingonest-extension
+curl -LO https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip
+unzip -o lingonest-extension.zip
+rm lingonest-extension.zip
+ls manifest.json            # must print manifest.json: this is the folder to load
+```
+
+Windows, in PowerShell:
+
+```powershell
+mkdir $HOME\lingonest-extension
+cd $HOME\lingonest-extension
+curl.exe -LO https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip
+Expand-Archive lingonest-extension.zip -DestinationPath . -Force
+del lingonest-extension.zip
+dir manifest.json
+```
+
+Or with the file manager: download the zip, create a folder such as
+`lingonest-extension` in your home folder, move the zip into it and extract it there
+("Extract Here" on Linux, double-click on macOS, "Extract All…" on Windows). The right
+folder is the one with `manifest.json`, `background.js` and the `icons` folder directly
+inside it. If extracting made another folder inside it, choose that inner folder instead.
+
+**2. Load it in the browser.**
+
+1. Open `chrome://extensions` (`edge://extensions` in Edge, `brave://extensions` in Brave).
+2. Turn on **Developer mode** (top right in Chrome; in the left sidebar in Edge).
+3. Click **Load unpacked** and select the folder from step 1, the one with
+   `manifest.json` in it (`~/lingonest-extension`, i.e. `/home/<you>/lingonest-extension`,
+   `/Users/<you>/lingonest-extension` or `C:\Users\<you>\lingonest-extension`).
+   "Manifest file is missing or unreadable" means you chose a folder above or below it.
+4. Pin LingoNest from the puzzle-piece menu in the toolbar so its icon stays visible.
+
+**3. Fill in Settings.** The Settings page opens on its own after installing (later:
+toolbar icon → ⚙):
+
+- **Server URL:** `https://lingonest.<your-domain>`.
+- **API token:** `API_TOKEN` from the server's `.env`.
+- **Groq API key:** your own key from [console.groq.com/keys](https://console.groq.com/keys),
+  when the server runs with `LLM_KEY_FROM_CLIENT=true` (see
+  [Sharing with colleagues](#sharing-with-colleagues)). Leave it empty otherwise.
+
+Click **Save & test connection**. It shows the model name when the connection works, and
+"Groq key OK" when the key was checked.
+
+**4. Refresh the tabs** that were already open, so the selection icon appears on them.
+
+### From the repository
+
+Clone the repository, then follow steps 2 to 4 above and select the `extension/` folder of
+the clone in **Load unpacked**.
 
 **Shortcuts.** Chrome assigns the default shortcuts only when the extension is first
 installed, and skips any combination another extension already uses. Check them, or set
@@ -198,7 +252,16 @@ you choose an action.
 ## Updating
 
 - **Extension:** unzip the new release over the same folder (or `git pull`), then reload
-  LingoNest in `chrome://extensions` and refresh open tabs. Settings, styles and history are
+  LingoNest in `chrome://extensions` (the ⟳ button on its card) and refresh open tabs. On
+  Linux or macOS:
+
+  ```bash
+  cd ~/lingonest-extension
+  curl -LO https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip
+  unzip -o lingonest-extension.zip && rm lingonest-extension.zip
+  ```
+
+  Files dropped from a release stay behind in the folder but do no harm. Settings, styles and history are
   kept: the extension id is fixed by the `key` in `manifest.json`, whatever the folder. Default shortcuts that changed apply only to a fresh install;
   set them by hand at `chrome://extensions/shortcuts`.
 - **Server:** `git pull` in `server/`, then
