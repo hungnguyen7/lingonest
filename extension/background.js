@@ -1,5 +1,6 @@
 import { GROQ_ORIGIN, OLD_KEYS, loadSettings } from "./lib/settings.js";
 import { GROQ_BASE, MODEL, UNREACHABLE, authHeaders, chatBody, checkKey, createChatStreamParser, groqError } from "./lib/groq.js";
+import { UPDATES_URL, UPDATE_KEY, isNewer, latestVersion } from "./lib/update.js";
 import { LIMITS, RETRY_TEMPERATURE, TEMPERATURE, buildMessages, parseLookup, resolveTarget } from "./lib/prompts.js";
 import { HISTORY_KEY, addEntry, historyEntry } from "./lib/history.js";
 import "./lib/tones.js";
@@ -14,7 +15,38 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === "install") chrome.runtime.openOptionsPage();
   // Server URL, token and Cloudflare fields from versions before 0.9; the Groq key stays.
   if (reason === "update") await chrome.storage.local.remove(OLD_KEYS);
+  scheduleUpdateCheck();
 });
+
+// ---- new release notice (Chrome, Edge, Brave; Firefox updates the add-on itself) ----
+
+const IS_FIREFOX = chrome.runtime.getURL("").startsWith("moz-extension:");
+const UPDATE_ALARM = "update-check";
+
+function scheduleUpdateCheck() {
+  if (IS_FIREFOX) return;
+  chrome.alarms.create(UPDATE_ALARM, { delayInMinutes: 1, periodInMinutes: 12 * 60 });
+}
+chrome.runtime.onStartup.addListener(() => { scheduleUpdateCheck(); showUpdateBadge(); });
+chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === UPDATE_ALARM) checkForUpdate(); });
+
+async function checkForUpdate() {
+  try {
+    const res = await fetch(UPDATES_URL, { cache: "no-store" });
+    if (!res.ok) return;
+    const latest = latestVersion(await res.json());
+    if (isNewer(latest, chrome.runtime.getManifest().version)) await chrome.storage.local.set({ [UPDATE_KEY]: latest });
+    else await chrome.storage.local.remove(UPDATE_KEY);
+  } catch { /* offline or GitHub unreachable: try again next time */ }
+  await showUpdateBadge();
+}
+
+async function showUpdateBadge() {
+  const { [UPDATE_KEY]: latest } = await chrome.storage.local.get(UPDATE_KEY);
+  const newer = isNewer(latest, chrome.runtime.getManifest().version); // false once the user has updated
+  await chrome.action.setBadgeText({ text: newer ? "new" : "" });
+  if (newer) await chrome.action.setBadgeBackgroundColor({ color: "#0d9488" });
+}
 
 // Rebuild the menu when styles change, so the Rewrite submenu lists them.
 chrome.storage.onChanged.addListener((changes, area) => {

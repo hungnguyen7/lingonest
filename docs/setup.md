@@ -132,7 +132,10 @@ choose an action.
 
 - **Extension (Firefox):** nothing to do: Firefox updates it from the release, as it does
   other add-ons (`about:addons` → ⚙ → **Check for Updates** to do it now).
-- **Extension (Chrome, Edge, Brave):** unzip the new release over the same folder (or `git pull`), then reload
+- **Extension (Chrome, Edge, Brave):** from 0.9.1 LingoNest checks the latest release
+  every 12 hours and tells you when there is a new one: "new" on its toolbar icon, and a
+  notice with a download button in the popup and Settings. Unzip the new release over the
+  same folder (or `git pull`), then reload
   LingoNest in `chrome://extensions` (the ⟳ button on its card) and refresh open tabs. On
   Linux or macOS:
 

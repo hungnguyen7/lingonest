@@ -1,5 +1,8 @@
 import { DEFAULTS, GROQ_ORIGIN, KEY_FIELDS, loadSettings } from "./lib/settings.js";
 import { HISTORY_KEY } from "./lib/history.js";
+import { showUpdateBanner } from "./lib/update-banner.js";
+
+showUpdateBanner(document.getElementById("form"));
 
 const { svg, hydrate } = globalThis.LingoIcons;
 const $ = (id) => document.getElementById(id);

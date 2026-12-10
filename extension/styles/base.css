@@ -186,3 +186,13 @@ ins { color: var(--ins-fg); background: var(--ins-bg); text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* New release notice (popup and settings). */
+.update-banner {
+  display: flex; flex-direction: column; gap: 8px;
+  margin: 10px 14px 0; padding: 10px 12px; border-radius: 10px;
+  background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--text);
+  font-size: 12.5px; line-height: 1.45;
+}
+.update-banner p { margin: 0; }
+.update-banner div { display: flex; gap: 8px; flex-wrap: wrap; }

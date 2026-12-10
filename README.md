@@ -131,6 +131,8 @@ Toolbar icon → ⚙, or right-click the toolbar icon → Options:
   your key. There is no LingoNest server in between.
 - Your Groq key is kept in this browser only (not synced).
 - History stays in your browser, and can be turned off.
+- Chrome, Edge and Brave: twice a day LingoNest asks GitHub whether a newer release exists
+  (it downloads the release's `updates.json`; no text or key is sent).
 - The extension can read every page so that the selection icon works, but it only watches
   for a selection.
 

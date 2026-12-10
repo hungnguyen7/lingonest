@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LingoNest: bôi đen là dịch, sửa ngữ pháp trong trình duyệt</title>
+  <title>LingoNest: dịch và sửa ngữ pháp ngay trong trình duyệt</title>
   <meta name="description" content="Tiện ích cho Chrome, Edge và Firefox. Bôi đen chữ trên bất kỳ trang nào để dịch, sửa ngữ pháp hoặc viết lại.">
   <link rel="icon" href="images/logo.png?v=0.9.0">
   <link rel="stylesheet" href="style.css?v=0.9.5">
@@ -27,7 +27,7 @@
       <div class="wrap">
         <div class="hero-text">
           <p class="eyebrow">Tiện ích cho Chrome, Edge, Brave và Firefox</p>
-          <h1>Bôi đen là dịch được</h1>
+          <h1>LingoNest</h1>
           <p class="lead">Đang đọc tài liệu hay đang viết email, bạn chỉ cần bôi đen đoạn chữ rồi
             bấm vào biểu tượng LingoNest. Bản dịch hoặc câu đã sửa hiện ngay bên cạnh, khỏi phải
             mở thêm tab.</p>
@@ -225,6 +225,8 @@
           <p>LingoNest chỉ gửi chữ đi khi bạn bấm dịch, sửa hay tra từ. Chữ được gửi thẳng tới
             Groq, không qua máy chủ nào khác. Key Groq và lịch sử chỉ lưu trong trình duyệt của bạn,
             và lịch sử tắt được trong Settings.</p>
+          <p>Ngoài ra, bản cho Chrome mỗi ngày hai lần hỏi GitHub xem có bản mới chưa. Lần hỏi đó
+            không gửi kèm chữ hay key nào.</p>
         </details>
         <details>
           <summary>Vì sao tiện ích xin quyền trên mọi trang?</summary>
@@ -238,9 +240,11 @@
         </details>
         <details>
           <summary>Cập nhật bản mới thế nào?</summary>
-          <p>Firefox tự cập nhật. Trên Chrome, tải lại file zip, giải nén đè lên thư mục cũ rồi
-            bấm nút ⟳ của LingoNest trong <code>chrome://extensions</code>. Key và các thiết lập
-            vẫn còn nguyên.</p>
+          <p>Firefox tự cập nhật. Trên Chrome, khi có bản mới, biểu tượng LingoNest hiện chữ
+            <b>new</b> và cửa sổ của tiện ích có nút tải về. Giải nén đè lên thư mục cũ rồi bấm nút
+            ⟳ của LingoNest trong <code>chrome://extensions</code>. Key và các thiết lập vẫn còn
+            nguyên.</p>
+          <p>Nếu thấy lỗi “Server error (HTTP 404)” sau khi cập nhật, nghĩa là bạn chưa bấm ⟳.</p>
         </details>
       </div>
     </section>

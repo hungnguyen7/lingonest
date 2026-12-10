@@ -1,5 +1,8 @@
 import { HISTORY_KEY } from "./lib/history.js";
 import { flipLang, loadSettings } from "./lib/settings.js";
+import { showUpdateBanner } from "./lib/update-banner.js";
+
+showUpdateBanner(document.getElementById("work"));
 
 const $ = (id) => document.getElementById(id);
 const { svg, hydrate } = globalThis.LingoIcons;
