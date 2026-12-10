@@ -1,0 +1,133 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings, load_settings
+from app.llm import LLMError
+from app.main import create_app
+
+TOKEN = "secret"
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
+
+class FakeLLM:
+    model = "fake-model"
+
+    def __init__(self, chunks=("Xin ", "chào"), fail=False):
+        self.chunks = chunks
+        self.fail = fail
+        self.calls = []
+
+    async def stream(self, messages):
+        self.calls.append(messages)
+        if self.fail:
+            raise LLMError("backend down")
+        for c in self.chunks:
+            yield c
+
+
+def make(llm=None, **overrides):
+    settings = Settings(api_token=TOKEN, **overrides)
+    llm = llm or FakeLLM()
+    return TestClient(create_app(settings, llm)), llm
+
+
+def events(resp):
+    return [json.loads(line[6:]) for line in resp.text.splitlines()
+            if line.startswith("data: ")]
+
+
+def test_health_needs_no_auth():
+    client, _ = make()
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_rejects_missing_token():
+    client, _ = make()
+    assert client.post("/v1/translate", json={"text": "hi"}).status_code == 401
+
+
+def test_rejects_wrong_token():
+    client, _ = make()
+    r = client.post("/v1/translate", json={"text": "hi"},
+                    headers={"Authorization": "Bearer nope"})
+    assert r.status_code == 401
+
+
+def test_info_reports_model_and_features():
+    client, _ = make()
+    info = client.get("/v1/info", headers=AUTH).json()
+    assert info["model"] == "fake-model"
+    assert set(info["modes"]) == {"translate", "correct"}
+    assert info["max_input_chars"] == 5000
+
+
+def test_translate_non_stream_returns_result_and_auto_target():
+    client, llm = make()
+    r = client.post("/v1/translate", headers=AUTH,
+                    json={"text": "Hello", "stream": False})
+    assert r.json() == {"result": "Xin chào", "target": "vi"}
+    assert "Vietnamese" in llm.calls[0][0]["content"]
+
+
+def test_translate_stream_emits_meta_deltas_done():
+    client, _ = make()
+    r = client.post("/v1/translate", headers=AUTH, json={"text": "Hello"})
+    assert r.headers["content-type"].startswith("text/event-stream")
+    assert events(r) == [
+        {"type": "meta", "target": "vi"},
+        {"type": "delta", "text": "Xin "},
+        {"type": "delta", "text": "chào"},
+        {"type": "done"},
+    ]
+
+
+def test_correct_non_stream():
+    client, llm = make(FakeLLM(chunks=("He goes.",)))
+    r = client.post("/v1/correct", headers=AUTH,
+                    json={"text": "He go.", "stream": False})
+    assert r.json() == {"result": "He goes."}
+    assert llm.calls[0][-1]["content"].startswith("He go.")
+
+
+def test_rejects_empty_text():
+    client, _ = make()
+    r = client.post("/v1/correct", headers=AUTH, json={"text": "   "})
+    assert r.status_code == 422
+
+
+def test_rejects_text_over_limit():
+    client, _ = make(max_input_chars=10)
+    r = client.post("/v1/correct", headers=AUTH, json={"text": "x" * 11})
+    assert r.status_code == 413
+
+
+def test_rejects_unknown_target_language():
+    client, _ = make()
+    r = client.post("/v1/translate", headers=AUTH, json={"text": "hi", "target": "fr"})
+    assert r.status_code == 422
+
+
+def test_backend_failure_non_stream_is_502():
+    client, _ = make(FakeLLM(fail=True))
+    r = client.post("/v1/correct", headers=AUTH, json={"text": "x", "stream": False})
+    assert r.status_code == 502
+
+
+def test_backend_failure_stream_emits_error_event():
+    client, _ = make(FakeLLM(fail=True))
+    r = client.post("/v1/correct", headers=AUTH, json={"text": "x"})
+    assert events(r)[-1] == {"type": "error", "message": "backend down"}
+
+
+def test_load_settings_requires_token():
+    with pytest.raises(ValueError, match="API_TOKEN"):
+        load_settings({})
+
+
+def test_load_settings_reads_env():
+    s = load_settings({"API_TOKEN": "t", "LLM_MODEL": "gemma3:4b",
+                       "LLM_NO_THINK": "false", "MAX_INPUT_CHARS": "100"})
+    assert (s.api_token, s.llm_model, s.llm_no_think, s.max_input_chars) == \
+        ("t", "gemma3:4b", False, 100)

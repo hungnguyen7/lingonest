@@ -1,0 +1,11 @@
+# NVIDIA GPU: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+# Requires nvidia-container-toolkit on the host.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

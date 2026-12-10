@@ -1,0 +1,55 @@
+import asyncio
+import json
+
+import httpx
+import pytest
+
+from app.llm import LLMClient, LLMError
+
+
+def sse(*deltas):
+    lines = [
+        "data: " + json.dumps({"choices": [{"delta": {"content": d}}]})
+        for d in deltas
+    ]
+    return ("\n\n".join(lines + ["data: [DONE]"]) + "\n\n").encode()
+
+
+def collect(client, messages):
+    async def go():
+        return [c async for c in client.stream(messages)]
+    return asyncio.run(go())
+
+
+def test_stream_yields_deltas_and_sends_openai_request():
+    seen = {}
+
+    def handler(request):
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, content=sse("Xin ", "chào"))
+
+    client = LLMClient("http://llm/v1", "qwen3:4b", api_key="k",
+                       transport=httpx.MockTransport(handler))
+    out = collect(client, [{"role": "user", "content": "Hello"}])
+
+    assert "".join(out) == "Xin chào"
+    assert seen["url"] == "http://llm/v1/chat/completions"
+    assert seen["auth"] == "Bearer k"
+    assert seen["body"]["model"] == "qwen3:4b"
+    assert seen["body"]["stream"] is True
+
+
+def test_stream_strips_think_block():
+    transport = httpx.MockTransport(
+        lambda r: httpx.Response(200, content=sse("<think>x</think>", "\nHi")))
+    client = LLMClient("http://llm/v1", "m", transport=transport)
+    assert "".join(collect(client, [])) == "Hi"
+
+
+def test_stream_raises_llm_error_on_backend_failure():
+    transport = httpx.MockTransport(lambda r: httpx.Response(500, text="boom"))
+    client = LLMClient("http://llm/v1", "m", transport=transport)
+    with pytest.raises(LLMError, match="500"):
+        collect(client, [])
