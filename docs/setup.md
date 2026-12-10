@@ -15,6 +15,9 @@ LingoNest does and how to use it, see the [README](../README.md).
 - [API](#api)
 - [Development](#development)
 
+To run the server on your own computer instead (no Docker, e.g. behind a company proxy), see
+[local-setup.md](local-setup.md).
+
 ## How it fits together
 
 ```

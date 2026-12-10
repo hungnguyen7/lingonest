@@ -8,7 +8,8 @@ Brave, backed by your own server: your text goes only to your server, never to a
 [extension zip](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip),
 unzip it into a folder you keep and load that folder with **Load unpacked** in
 `chrome://extensions`: step by step in [Installing the extension](docs/setup.md#from-a-release).
-See [docs/setup.md](docs/setup.md) for the server and the model.
+See [docs/setup.md](docs/setup.md) for the server and the model, or
+[docs/local-setup.md](docs/local-setup.md) to run the server on your own computer.
 
 <p align="center"><img src="docs/images/translate.png" alt="Translation panel opened on a selected paragraph" width="600"></p>
 
