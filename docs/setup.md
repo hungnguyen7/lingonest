@@ -185,14 +185,14 @@ All `/v1/*` endpoints require `Authorization: Bearer <API_TOKEN>`.
 | POST | `/v1/translate` | `{"text", "target": "auto"\|"en"\|"vi", "stream", "retry"}` | |
 | POST | `/v1/correct` | `{"text", "stream", "retry"}` | |
 | POST | `/v1/explain` | `{"text", "corrected", "lang": "vi"\|"en", "stream"}` | Explains each grammar fix |
-| POST | `/v1/rewrite` | `{"text", "tone", "stream", "retry"}` | `tone`: one of the presets in `/v1/info` |
+| POST | `/v1/rewrite` | `{"text", "tone", "style", "stream", "retry"}` | `tone`: one of the presets in `/v1/info`. `style` (optional, up to `max_style_chars`): free-text instruction that replaces the tone |
 | POST | `/v1/lookup` | `{"word", "context", "target": "auto"\|"en"\|"vi"}` | JSON only (no streaming) |
 
 `stream` defaults to `true`. `retry: true` uses a higher temperature to get a different
 wording.
 
 With `stream: true` the response is Server-Sent Events, each `data:` line a JSON object:
-`{"type":"meta","target":"vi"}` (translate only), `{"type":"delta","text":"..."}`, then
+`{"type":"meta","target":"vi"}` (translate; rewrite with a preset tone sends `{"type":"meta","tone":…}`), `{"type":"delta","text":"..."}`, then
 `{"type":"done"}` or `{"type":"error","message":"..."}`. With `stream: false` the response
 is `{"result": "...", "target": "vi"}`.
 

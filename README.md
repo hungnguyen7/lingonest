@@ -12,7 +12,7 @@ Brave, backed by your own server: your text goes only to your server, never to a
 |---|---|
 | **Translate** | English ↔ Vietnamese. The direction is detected automatically (text with Vietnamese accents goes to English, anything else to Vietnamese); ⇄ flips it. |
 | **Fix grammar** | Corrects grammar, spelling and punctuation, shown as a word-by-word diff. Sentences that are already correct stay unchanged. **Explain** lists each fix and why, in Vietnamese or English. |
-| **Rewrite** | Rewrites text in a tone: Formal, Casual, Friendly, Polite, Concise, Confident, Simple, Academic. |
+| **Rewrite** | Rewrites text in a tone (Formal, Casual, Friendly, Polite, Concise, Confident, Simple, Academic) or in **your own style**, described in your words and saved for next time. |
 | **Dictionary** | For a single word or short phrase: IPA, the meaning *in the sentence where you found it*, up to 3 senses with bilingual examples, and pronunciation. |
 | **Replace in place** | In any text box or editor (Gmail, Slack, Teams, …), swaps the selected text for the translation or the corrected text. `Ctrl+Z` undoes it. |
 | **Retry** | Asks again for a different wording. |
@@ -69,6 +69,19 @@ Click the LingoNest icon in the browser toolbar for a DeepL-style window: type o
 pick Translate, Fix grammar or Rewrite, and press `Ctrl+Enter`. The **History** button at
 the top opens the history; click an entry to see it again. What you type is kept while the browser is open.
 
+### Your own rewrite styles
+
+A style is a name plus a short description of how to write, for example **IT simple**:
+*"basic but advanced when using IT technology words"*.
+
+1. In any tone picker choose **+ New style…** (or open Settings → **Rewrite styles**).
+2. Enter a name and the description (up to 300 characters), then **Save style**.
+3. The style appears under **My styles** in the popup and the panel, and in the right-click
+   menu under Rewrite ▸.
+
+Edit or delete styles in Settings. They sync with your Chrome profile, up to 20 styles.
+Short, concrete descriptions work best ("short sentences, no emoji, keep technical terms").
+
 ### Settings
 
 Toolbar icon → ⚙, or right-click the toolbar icon → Options:
@@ -77,6 +90,7 @@ Toolbar icon → ⚙, or right-click the toolbar icon → Options:
 - **Explain grammar fixes in:** Vietnamese (default) or English.
 - **Show icon when selecting text**, and the sites where it is hidden.
 - **Keep history**, and clearing it.
+- **Rewrite styles:** your own styles (see below).
 - **How to use:** the active shortcuts and a link to change them.
 
 ## Privacy
@@ -86,4 +100,4 @@ Toolbar icon → ⚙, or right-click the toolbar icon → Options:
 - The extension can read every page so that the selection icon works, but it only watches
   for a selection.
 
-Planned: custom rewrite styles, a vocabulary notebook, Firefox.
+Planned: a vocabulary notebook, Firefox.
