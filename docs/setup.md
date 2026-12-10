@@ -405,3 +405,6 @@ cd server && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.
 # extension (Node 20+)
 cd extension && npm test
 ```
+
+The landing page is `server/site/` (served at `/`). Its demo video is recorded by
+[tools/demo-video](../tools/demo-video/README.md).

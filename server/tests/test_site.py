@@ -38,3 +38,17 @@ def test_api_still_needs_the_token():
 def test_unknown_path_is_404():
     client, _ = make()
     assert client.get("/no-such-page").status_code == 404
+
+
+def test_hero_demo_video_is_served():
+    import re
+    client, _ = make()
+    html = client.get("/").text
+    video = re.search(r"<video[^>]*>", html)
+    assert video, "the hero plays the demo video"
+    for attr in ("autoplay", "muted", "loop", "playsinline"):
+        assert attr in video.group(0), attr
+    for src in re.findall(r'(?:src|poster)="(media/[^"]+)"', html):
+        r = client.get("/" + src)
+        assert r.status_code == 200, src
+    assert client.get("/media/demo.mp4").headers["content-type"] == "video/mp4"
