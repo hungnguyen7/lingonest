@@ -15,6 +15,7 @@ from .prompts import LANGUAGES, TONES, build_messages, resolve_target
 VERSION = "0.3.0"
 MAX_WORD_CHARS = 64
 MAX_CONTEXT_CHARS = 1000
+MAX_STYLE_CHARS = 300
 DEFAULT_TEMPERATURE = 0.2
 RETRY_TEMPERATURE = 0.7  # retries ask for a different wording
 
@@ -42,6 +43,15 @@ class CorrectRequest(TextRequest):
 
 class RewriteRequest(TextRequest):
     tone: str = "formal"
+    style: str | None = None  # free-text style; replaces the tone when set
+
+    @field_validator("style")
+    @classmethod
+    def short_style(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        if len(v) > MAX_STYLE_CHARS:
+            raise ValueError(f"style must be at most {MAX_STYLE_CHARS} characters")
+        return v or None
 
     @field_validator("tone")
     @classmethod
@@ -129,6 +139,7 @@ def create_app(settings: Settings, llm) -> FastAPI:
             "tones": list(TONES),
             "languages": list(LANGUAGES),
             "max_input_chars": settings.max_input_chars,
+            "max_style_chars": MAX_STYLE_CHARS,
         }
 
     @app.post("/v1/translate", dependencies=[Depends(require_token)])
@@ -155,8 +166,9 @@ def create_app(settings: Settings, llm) -> FastAPI:
     @app.post("/v1/rewrite", dependencies=[Depends(require_token)])
     async def rewrite(req: RewriteRequest):
         check_length(req.text)
-        messages = build_messages("rewrite", req.text, None, settings.llm_no_think, tone=req.tone)
-        return await respond(messages, req, {"tone": req.tone})
+        messages = build_messages("rewrite", req.text, None, settings.llm_no_think,
+                                  tone=req.tone, style=req.style)
+        return await respond(messages, req, {} if req.style else {"tone": req.tone})
 
     @app.post("/v1/lookup", dependencies=[Depends(require_token)])
     async def lookup(req: LookupRequest):

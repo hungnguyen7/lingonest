@@ -69,11 +69,15 @@ def _explain_system(lang_code: str) -> str:
     )
 
 
-def _rewrite_system(tone: str) -> str:
-    if tone not in TONES:
+def _rewrite_system(tone: str, style: str | None = None) -> str:
+    if style:
+        task = f"Rewrite the user's text in this style: {style}\n"
+    elif tone in TONES:
+        task = f"Rewrite the user's text to be {TONES[tone]}. "
+    else:
         raise ValueError(f"unknown tone: {tone}")
     return (
-        f"You are an expert editor. Rewrite the user's text to be {TONES[tone]}. "
+        f"You are an expert editor. {task}"
         "Keep the original meaning and write in the same language as the text. "
         "Fix any grammar mistakes. Preserve names, numbers, links and line breaks. "
         "Output only the rewritten text, with no explanations or quotes."
@@ -102,11 +106,11 @@ def _lookup_system(lang_code: str) -> str:
 
 def build_messages(mode: str, text: str, target: str | None, no_think: bool,
                    corrected: str | None = None, tone: str | None = None,
-                   context: str | None = None) -> list[dict]:
+                   context: str | None = None, style: str | None = None) -> list[dict]:
     """target: output language for translate, explanation language for explain,
     meaning language for lookup."""
     if mode == "rewrite":
-        messages = [{"role": "system", "content": _rewrite_system(tone)}]
+        messages = [{"role": "system", "content": _rewrite_system(tone, style)}]
     elif mode == "lookup":
         text = f"Word: {text}" + (f"\nContext: {context}" if context else "")
         messages = [{"role": "system", "content": _lookup_system(target)}]

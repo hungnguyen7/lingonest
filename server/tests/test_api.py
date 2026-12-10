@@ -252,3 +252,36 @@ def test_load_settings_defaults_to_non_thinking_model():
     # The qwen3:4b tag is the thinking-only 2507 model and ignores /no_think.
     s = load_settings({"API_TOKEN": "t"})
     assert (s.llm_model, s.llm_no_think) == ("qwen3:4b-instruct", False)
+
+
+def test_rewrite_with_style_streams_without_meta():
+    client, llm = make()
+    r = client.post("/v1/rewrite", headers=AUTH, json={"text": "x", "style": "short sentences"})
+    assert r.status_code == 200
+    assert all(e["type"] != "meta" for e in events(r))
+    assert "short sentences" in llm.calls[0][0]["content"]
+
+
+def test_rewrite_style_too_long_is_422():
+    client, _ = make()
+    r = client.post("/v1/rewrite", headers=AUTH, json={"text": "x", "style": "a" * 301})
+    assert r.status_code == 422
+
+
+def test_rewrite_style_counts_characters_not_bytes():
+    client, _ = make()
+    r = client.post("/v1/rewrite", headers=AUTH,
+                    json={"text": "x", "style": "ệ" * 300, "stream": False})
+    assert r.status_code == 200
+
+
+def test_rewrite_blank_style_falls_back_to_tone():
+    client, llm = make()
+    client.post("/v1/rewrite", headers=AUTH,
+                json={"text": "x", "style": "   ", "tone": "polite", "stream": False})
+    assert "polite" in llm.calls[0][0]["content"].lower()
+
+
+def test_info_reports_max_style_chars():
+    client, _ = make()
+    assert client.get("/v1/info", headers=AUTH).json()["max_style_chars"] == 300

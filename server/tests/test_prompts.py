@@ -74,3 +74,13 @@ def test_lookup_messages_ask_for_json_in_target_language_with_context():
 def test_lookup_messages_without_context():
     msgs = build_messages("lookup", "run", target="vi", no_think=False)
     assert "Context" not in msgs[-1]["content"]
+
+
+def test_rewrite_with_style_uses_it_and_keeps_rules():
+    msgs = build_messages("rewrite", "pls send file", target=None, no_think=False,
+                          tone="formal", style="basic words,\nprecise IT terms")
+    system = msgs[0]["content"]
+    assert "basic words,\nprecise IT terms" in system
+    assert "formal" not in system.lower()
+    assert "same language" in system.lower()
+    assert msgs[-1]["content"] == "pls send file"
