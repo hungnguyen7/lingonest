@@ -29,7 +29,51 @@
     return document.execCommand("insertText", false, text);
   }
 
+  // Some editors apply an insert on their next render, and some ignore it: report
+  // whether the content really changed, after giving the editor a moment.
+  function changedSince(read, before) {
+    return new Promise((resolve) => setTimeout(() => resolve(read() !== before), 60));
+  }
+
+  // Fallback for editors that ignore insertText (they keep their own model, e.g. Teams
+  // and Outlook web): almost every editor handles paste itself.
+  function pasteText(target, text) {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    target.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }
+
+  // The outermost contenteditable element around `el` (the editor itself).
+  function editingHost(el) {
+    let host = el;
+    while (host?.parentElement?.isContentEditable) host = host.parentElement;
+    return host;
+  }
+
+  // Puts back the selection saved by the bubble when the page dropped it meanwhile.
+  function restoreSnapshot() {
+    const snap = globalThis.__lingonestSnapshot;
+    globalThis.__lingonestSnapshot = null;
+    if (!snap || Date.now() - snap.at > 5000) return;
+    if (snap.field) {
+      if (!snap.field.isConnected || snap.start === snap.end) return;
+      if (document.activeElement === snap.field && snap.field.selectionStart !== snap.field.selectionEnd) return;
+      snap.field.focus({ preventScroll: true });
+      snap.field.setSelectionRange(snap.start, snap.end);
+      return;
+    }
+    const sel = getSelection();
+    if (!sel || !sel.isCollapsed && sel.rangeCount) return; // still selected
+    if (!snap.range.startContainer.isConnected || !snap.range.endContainer.isConnected) return;
+    const node = snap.range.commonAncestorContainer;
+    const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    if (el?.isContentEditable) editingHost(el).focus({ preventScroll: true });
+    sel.removeAllRanges();
+    sel.addRange(snap.range);
+  }
+
   function captureSelection() {
+    restoreSnapshot();
     const field = textField(document.activeElement);
     if (field && field.selectionStart !== field.selectionEnd) {
       const start = field.selectionStart, end = field.selectionEnd;
@@ -40,12 +84,14 @@
         // What the same span holds now (to detect edits made while waiting).
         current: () => (field.isConnected ? field.value.slice(start, end) : null),
         replace(t) {
+          const before = field.value;
           field.focus();
           field.setSelectionRange(start, end);
           if (!insertText(t)) {
             field.setRangeText(t, start, end, "end");
             field.dispatchEvent(new Event("input", { bubbles: true }));
           }
+          return changedSince(() => field.value, before);
         },
       };
     }
@@ -61,11 +107,23 @@
       rect: range.getBoundingClientRect(),
       current: () => (range.startContainer.isConnected ? range.toString() : null),
       replace: el?.isContentEditable
-        ? (t) => {
-            const s = getSelection();
-            s.removeAllRanges();
-            s.addRange(range);
+        ? async (t) => {
+            const host = editingHost(el);
+            const before = host.textContent;
+            const read = () => host.textContent;
+            const select = () => {
+              // execCommand only edits the focused editor; focus may have moved while waiting.
+              host.focus({ preventScroll: true });
+              const s = getSelection();
+              s.removeAllRanges();
+              s.addRange(range);
+            };
+            select();
             insertText(t);
+            if (await changedSince(read, before)) return true;
+            select();
+            pasteText(range.startContainer.parentElement || host, t);
+            return changedSince(read, before);
           }
         : null,
     };
@@ -102,7 +160,7 @@
     showToast(selection.rect, "busy", mode === "correct" ? "Checking grammar…" : "Translating…");
     let result = "";
     const port = chrome.runtime.connect({ name: "lingonest" });
-    port.onMessage.addListener((ev) => {
+    port.onMessage.addListener(async (ev) => {
       if (ev.type === "delta") result += ev.text;
       else if (ev.type === "error") {
         port.disconnect();
@@ -113,8 +171,11 @@
           mode, original, current: selection.current(), result,
         });
         if (o.action === "replace") {
-          selection.replace(o.text);
-          showToast(selection.rect, "ok", `${o.message} · Ctrl+Z to undo`);
+          if (await selection.replace(o.text)) {
+            showToast(selection.rect, "ok", `${o.message} · Ctrl+Z to undo`);
+          } else {
+            showToast(selection.rect, "warn", "This editor did not accept the text", { copy: o.text });
+          }
         } else if (o.action === "none") {
           showToast(selection.rect, "ok", o.message);
         } else if (o.action === "conflict") {
@@ -330,7 +391,12 @@ button.x:hover { color: var(--fg); }
           }
         });
         if (selection.replace) {
-          ui.button("Replace", "replace", () => { close(); selection.replace(result); }, "primary");
+          ui.button("Replace", "replace", async () => {
+            close();
+            if (!(await selection.replace(result))) {
+              showToast(selection.rect, "warn", "This editor did not accept the text", { copy: result });
+            }
+          }, "primary");
         }
       },
     });
@@ -341,11 +407,18 @@ button.x:hover { color: var(--fg); }
     for (const p of current.ports) p.disconnect();
     current.host.remove();
     document.removeEventListener("keydown", onKey, true);
+    document.removeEventListener("pointerdown", onOutside, true);
     current = null;
   }
 
   function onKey(e) {
     if (e.key === "Escape") close();
+  }
+
+  // A click anywhere outside the panel closes it, like a popover. The panel lives
+  // in a closed shadow root, so from here the path only shows its host element.
+  function onOutside(e) {
+    if (current && !e.composedPath().includes(current.host)) close();
   }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && toast) closeToast(); }, true);
 
@@ -378,6 +451,7 @@ button.x:hover { color: var(--fg); }
     document.documentElement.appendChild(host);
     current = { host, ports: new Set(), session };
     document.addEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onOutside, true);
 
     const $ = (sel) => root.querySelector(sel);
     const panel = $(".panel"), scroll = $(".scroll"), body = $(".body"), footer = $("footer");

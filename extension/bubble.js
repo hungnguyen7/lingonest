@@ -46,6 +46,17 @@
     });
   }
 
+  // Some editors (e.g. ChatGPT's) collapse the selection right after the click, before
+  // the panel loads. Save it now; content.js (same isolated world) restores it.
+  function snapshotSelection() {
+    const field = textField(document.activeElement);
+    const sel = getSelection();
+    let snap = null;
+    if (field) snap = { field, start: field.selectionStart, end: field.selectionEnd };
+    else if (sel?.rangeCount && !sel.isCollapsed) snap = { range: sel.getRangeAt(0).cloneRange() };
+    globalThis.__lingonestSnapshot = snap && { ...snap, at: Date.now() };
+  }
+
   const fromOurUi = (e) => e.composedPath().some((n) =>
     n === host || n?.tagName === "LINGONEST-PANEL");
 
@@ -74,7 +85,7 @@
       </div>`;
     const wrap = root.querySelector(".wrap");
     // Keep the page selection (and input focus) when clicking the bubble.
-    wrap.addEventListener("mousedown", (e) => e.preventDefault());
+    wrap.addEventListener("mousedown", (e) => { e.preventDefault(); snapshotSelection(); });
     // One click opens the panel straight away; its tabs switch to other modes.
     root.querySelector(".logo").addEventListener("click", () => act("translate"));
     root.querySelector(".hide").addEventListener("click", hideOnThisSite);
