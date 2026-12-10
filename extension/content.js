@@ -327,6 +327,7 @@ button.x:hover { color: var(--fg); }
   }
 
   function runLookup(ui, selection, word) {
+    current.session.runId = (current.session.runId || 0) + 1;
     for (const p of current.ports) p.disconnect();
     current.ports.clear();
     ui.reset("lookup");
@@ -350,6 +351,7 @@ button.x:hover { color: var(--fg); }
 
   // Runs translate/correct and fills the panel. Called again for retry and flip.
   function run(ui, selection, req) {
+    const runId = current.session.runId = (current.session.runId || 0) + 1;
     for (const p of current.ports) p.disconnect();
     current.ports.clear();
     ui.reset(req.mode);
@@ -363,7 +365,7 @@ button.x:hover { color: var(--fg); }
     if (req.mode === "rewrite") {
       // Resolve the picker value once styles are loaded; the panel may close meanwhile.
       stylesReady.then(() => {
-        if (current?.session.ui === ui) send({ ...req, ...Styles.toRequest(req.tone, styles) });
+        if (current?.session.runId === runId) send({ ...req, ...Styles.toRequest(req.tone, styles) });
       });
     } else {
       send(req);
@@ -479,7 +481,7 @@ button.x:hover { color: var(--fg); }
       { value, textContent: label, title: title || "" });
     // Presets, then "My styles", then "+ New style…"; keeps the selection if it still exists.
     const fillTones = () => {
-      const keep = toneSelect.value || session.tone;
+      const keep = session.tone; // the real choice; the select may show a fallback
       toneSelect.innerHTML = "";
       for (const t of TONES) toneSelect.appendChild(option(t.id, t.label, t.hint));
       if (styles.length) {
@@ -544,16 +546,17 @@ button.x:hover { color: var(--fg); }
         return n;
       },
       setToneSelect(tone, onChange) {
-        toneSelect.value = tone;
-        if (toneSelect.value !== tone) toneSelect.value = "formal"; // deleted style
-        let previous = toneSelect.value;
+        const show = (value) => {
+          toneSelect.value = value;
+          if (toneSelect.value !== value) toneSelect.value = "formal"; // style not loaded yet, or deleted
+        };
+        show(tone);
         toneSelect.onchange = () => {
           if (toneSelect.value === NEW_STYLE) {
-            toneSelect.value = previous;
+            show(session.tone);
             chrome.runtime.sendMessage({ type: "lingonest:options", hash: "styles" });
             return;
           }
-          previous = toneSelect.value;
           onChange(toneSelect.value);
         };
         toneSelect.hidden = false;
