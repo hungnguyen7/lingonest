@@ -6,7 +6,7 @@
   <title>LingoNest: bôi đen là dịch, sửa ngữ pháp trong trình duyệt</title>
   <meta name="description" content="Tiện ích cho Chrome, Edge và Firefox. Bôi đen chữ trên bất kỳ trang nào để dịch, sửa ngữ pháp hoặc viết lại.">
   <link rel="icon" href="images/logo.png?v=0.9.0">
-  <link rel="stylesheet" href="style.css?v=0.9.2">
+  <link rel="stylesheet" href="style.css?v=0.9.5">
 </head>
 <body>
   <header class="top">
@@ -14,121 +14,173 @@
       <a class="brand" href="#"><img src="images/logo.png?v=0.9.0" alt="" width="28" height="28">LingoNest</a>
       <nav>
         <a href="#tinh-nang">Tính năng</a>
+        <a href="#phim-tat">Phím tắt</a>
         <a href="#cai-dat">Cài đặt</a>
-        <a href="#rieng-tu">Quyền riêng tư</a>
-        <a href="https://github.com/hungnguyen7/lingonest">GitHub</a>
+        <a href="#hoi-dap">Hỏi đáp</a>
+        <a class="btn primary sm" href="#cai-dat">Cài miễn phí</a>
       </nav>
     </div>
   </header>
 
   <main>
     <section class="hero">
-      <div class="wrap hero-grid">
-        <div>
+      <div class="wrap">
+        <div class="hero-text">
           <p class="eyebrow">Tiện ích cho Chrome, Edge, Brave và Firefox</p>
           <h1>Bôi đen là dịch được</h1>
           <p class="lead">Đang đọc tài liệu hay đang viết email, bạn chỉ cần bôi đen đoạn chữ rồi
             bấm vào biểu tượng LingoNest. Bản dịch hoặc câu đã sửa hiện ngay bên cạnh, khỏi phải
             mở thêm tab.</p>
-          <div class="buttons">
+          <div class="buttons center">
             <a class="btn primary" href="#chrome">Cài cho Chrome / Edge</a>
             <a class="btn" href="#firefox">Cài cho Firefox</a>
           </div>
-          <p class="note">Miễn phí và mã nguồn mở. Bạn chỉ cần một key Groq, cũng miễn phí.</p>
+          <ul class="pills">
+            <li>Miễn phí</li>
+            <li>Mã nguồn mở</li>
+            <li>Chỉ cần một key Groq</li>
+          </ul>
         </div>
-        <video class="shot hero-shot" autoplay muted loop playsinline preload="metadata"
-          poster="media/demo-poster.jpg?v=0.9.0" width="1280" height="800"
-          aria-label="Video demo: dịch một đoạn văn, gõ tiếng Việt rồi thay bằng tiếng Anh ngay trong ô chat, và sửa ngữ pháp một email. Kết quả thật từ Groq.">
-          <source src="media/demo.mp4?v=0.9.0" type="video/mp4">
-        </video>
+        <div class="frame hero-frame">
+          <div class="frame-bar"><i></i><i></i><i></i></div>
+          <video autoplay muted loop playsinline preload="metadata"
+            poster="media/demo-poster.jpg?v=0.9.0" width="1280" height="800"
+            aria-label="Video demo: dịch một đoạn văn, gõ tiếng Việt rồi thay bằng tiếng Anh ngay trong ô chat, và sửa ngữ pháp một email. Kết quả thật từ Groq.">
+            <source src="media/demo.mp4?v=0.9.0" type="video/mp4">
+          </video>
+        </div>
       </div>
     </section>
 
     <section id="tinh-nang">
       <div class="wrap">
-        <h2>Làm được gì</h2>
-        <div class="features">
-          <article>
-            <h3>Dịch</h3>
+        <div class="head">
+          <h2>Làm được gì</h2>
+          <p>Mọi thứ diễn ra ngay trên trang bạn đang mở.</p>
+        </div>
+
+        <div class="feature">
+          <div>
+            <span class="tag">Dịch</span>
+            <h3>Dịch đoạn chữ đang đọc</h3>
             <p>Hiện dịch qua lại giữa tiếng Anh và tiếng Việt. LingoNest tự biết bạn đang đưa vào
               tiếng nào. Muốn đổi chiều thì bấm ⇄.</p>
-          </article>
-          <article>
-            <h3>Sửa ngữ pháp</h3>
+          </div>
+          <div class="stage"><img src="images/translate.png?v=0.9.0" width="944" height="626" loading="lazy"
+            alt="Bảng dịch mở ngay dưới đoạn văn vừa bôi đen"></div>
+        </div>
+
+        <div class="feature flip">
+          <div>
+            <span class="tag">Sửa ngữ pháp</span>
+            <h3>Thấy rõ từng chỗ sai</h3>
             <p>Sửa lỗi ngữ pháp, chính tả, dấu câu và tô màu chỗ đã sửa. Chưa hiểu vì sao sai thì
               bấm <b>Explain</b> để đọc giải thích bằng tiếng Việt.</p>
-          </article>
-          <article>
-            <h3>Viết lại</h3>
+          </div>
+          <div class="stage"><img src="images/grammar.png?v=0.9.0" width="944" height="616" loading="lazy"
+            alt="Sửa ngữ pháp, các chỗ thay đổi được tô màu"></div>
+        </div>
+
+        <div class="feature">
+          <div>
+            <span class="tag">Viết lại</span>
+            <h3>Đổi giọng văn trong một cú bấm</h3>
             <p>Muốn câu văn trang trọng hơn, lịch sự hơn hay ngắn hơn thì chọn giọng văn tương ứng.
               Bạn cũng có thể tự mô tả kiểu viết mình thích rồi lưu lại.</p>
-          </article>
-          <article>
-            <h3>Tra từ</h3>
+          </div>
+          <div class="stage"><img src="images/rewrite-style.png?v=0.9.0" width="944" height="694" loading="lazy"
+            alt="Viết lại một tin nhắn theo phong cách tự đặt"></div>
+        </div>
+
+        <div class="feature flip">
+          <div>
+            <span class="tag">Tra từ</span>
+            <h3>Nghĩa đúng với câu đang đọc</h3>
             <p>Bôi đen một từ để xem phiên âm, cách đọc, ví dụ, và nghĩa của từ trong chính câu bạn
               đang đọc.</p>
-          </article>
+          </div>
+          <div class="stage"><img src="images/dictionary.png?v=0.9.0" width="1122" height="950" loading="lazy"
+            alt="Thẻ tra từ với phiên âm và nghĩa trong ngữ cảnh"></div>
+        </div>
+
+        <div class="cards">
           <article>
             <h3>Thay chữ ngay trong ô soạn tin</h3>
             <p>Đang soạn tin trên Gmail, Slack hay Teams? Gõ tiếng Việt, bấm phím tắt là đoạn đó
               thành tiếng Anh luôn. Lỡ tay thì <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+            <img class="shot" src="images/inplace-before.png?v=0.9.0" width="1568" height="182" loading="lazy"
+              alt="Tin nhắn tiếng Việt đang được bôi đen trong ô soạn tin">
+            <img class="shot" src="images/inplace-after.png?v=0.9.0" width="1568" height="274" loading="lazy"
+              alt="Cùng ô soạn tin sau khi dịch và thay: tin nhắn đã thành tiếng Anh">
           </article>
           <article>
             <h3>Cửa sổ dịch nhanh</h3>
             <p>Bấm biểu tượng trên thanh công cụ để dán một đoạn dài vào dịch hoặc sửa. Ở đây cũng
               xem lại được 50 kết quả gần nhất.</p>
+            <img class="shot popup-shot" src="images/popup.png?v=0.9.0" width="920" height="994" loading="lazy"
+              alt="Cửa sổ dịch nhanh trên thanh công cụ">
           </article>
-        </div>
-
-        <div class="gallery">
-          <figure>
-            <img class="shot" src="images/grammar.png?v=0.9.0" alt="Sửa ngữ pháp, các chỗ thay đổi được tô màu">
-            <figcaption>Sửa ngữ pháp</figcaption>
-          </figure>
-          <figure>
-            <img class="shot" src="images/rewrite-style.png?v=0.9.0" alt="Viết lại một tin nhắn theo phong cách tự đặt">
-            <figcaption>Viết lại theo kiểu của bạn</figcaption>
-          </figure>
-          <figure>
-            <img class="shot" src="images/dictionary.png?v=0.9.0" alt="Thẻ tra từ với phiên âm và nghĩa trong ngữ cảnh">
-            <figcaption>Tra từ</figcaption>
-          </figure>
-          <figure>
-            <img class="shot" src="images/popup.png?v=0.9.0" alt="Cửa sổ dịch nhanh trên thanh công cụ">
-            <figcaption>Cửa sổ dịch nhanh</figcaption>
-          </figure>
         </div>
       </div>
     </section>
 
-    <section id="cai-dat" class="alt">
+    <section id="phim-tat" class="alt">
+      <div class="wrap split">
+        <div>
+          <h2>Dùng phím tắt cho nhanh</h2>
+          <p>LingoNest không đặt sẵn phím tắt nào, bạn tự chọn phím mình thích. Trên Chrome, mở
+            <code>chrome://extensions/shortcuts</code> và gán phím cho từng lệnh. Trên Firefox,
+            vào <code>about:addons</code>, bấm ⚙ rồi chọn <b>Manage Extension Shortcuts</b>.</p>
+          <table class="keys">
+            <tr><td>Dịch đoạn đang bôi đen</td><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td></tr>
+            <tr><td>Sửa ngữ pháp</td><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></td></tr>
+            <tr><td>Tra từ</td><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td></tr>
+            <tr><td>Dịch rồi thay luôn trong ô soạn tin</td><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></td></tr>
+            <tr><td>Sửa ngữ pháp rồi thay luôn</td><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td></tr>
+          </table>
+          <p class="muted">Đây là các phím dùng trong video. Bạn chọn tổ hợp nào cũng được, miễn là
+            trình duyệt chưa dùng phím đó.</p>
+        </div>
+        <div class="frame">
+          <div class="frame-bar"><i></i><i></i><i></i></div>
+          <video autoplay muted loop playsinline preload="metadata"
+            poster="media/shortcuts-poster.jpg?v=0.9.0" width="1280" height="800"
+            aria-label="Video: gán phím tắt cho LingoNest trong Chrome, rồi dùng phím tắt để dịch, tra từ, sửa ngữ pháp và thay chữ ngay trong ô soạn tin.">
+            <source src="media/shortcuts.mp4?v=0.9.0" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <section id="cai-dat">
       <div class="wrap">
-        <h2>Cài đặt</h2>
+        <div class="head">
+          <h2>Cài đặt trong vài phút</h2>
+          <p>Ba bước, không cần tài khoản LingoNest.</p>
+        </div>
 
-        <div class="steps">
-          <article id="chrome">
-            <span class="num">1a</span>
-            <h3>Chrome, Edge, Brave</h3>
-            <ol>
-              <li>Tải file <a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip">lingonest-extension.zip</a>
-                và giải nén vào một thư mục. Giữ thư mục này lại, đừng xoá.</li>
-              <li>Mở <code>chrome://extensions</code>, bật <b>Developer mode</b>.</li>
-              <li>Bấm <b>Load unpacked</b> và chọn thư mục vừa giải nén (thư mục có file
-                <code>manifest.json</code>).</li>
-            </ol>
-          </article>
-
-          <article id="firefox">
-            <span class="num">1b</span>
-            <h3>Firefox</h3>
-            <ol>
-              <li>Tải file <a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-firefox.xpi">lingonest-firefox.xpi</a>.</li>
-              <li>Kéo file vào cửa sổ Firefox rồi bấm <b>Add</b>.</li>
-              <li>Vậy là xong. Khi có bản mới, Firefox sẽ tự cập nhật.</li>
-            </ol>
-          </article>
-
-          <article>
+        <ol class="steps">
+          <li>
+            <span class="num">1</span>
+            <h3>Cài tiện ích</h3>
+            <div class="browser" id="chrome">
+              <h4>Chrome, Edge, Brave</h4>
+              <ol>
+                <li>Tải file <a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip">lingonest-extension.zip</a>
+                  và giải nén vào một thư mục. Giữ thư mục này lại, đừng xoá.</li>
+                <li>Mở <code>chrome://extensions</code>, bật <b>Developer mode</b>.</li>
+                <li>Bấm <b>Load unpacked</b> và chọn thư mục vừa giải nén.</li>
+              </ol>
+            </div>
+            <div class="browser" id="firefox">
+              <h4>Firefox</h4>
+              <ol>
+                <li>Tải file <a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-firefox.xpi">lingonest-firefox.xpi</a>.</li>
+                <li>Kéo file vào cửa sổ Firefox rồi bấm <b>Add</b>. Firefox sẽ tự cập nhật về sau.</li>
+              </ol>
+            </div>
+          </li>
+          <li>
             <span class="num">2</span>
             <h3>Dán key Groq</h3>
             <ol>
@@ -137,83 +189,82 @@
               <li>Bấm biểu tượng LingoNest, chọn ⚙ và dán key vào.</li>
               <li>Bấm <b>Save &amp; test key</b>. Thấy chữ “Connected” là được.</li>
             </ol>
-          </article>
-
-          <article>
+            <img class="shot" src="images/settings-key.png?v=0.9.0" width="1200" height="488" loading="lazy"
+              alt="Trang Settings sau khi dán key: Connected">
+          </li>
+          <li>
             <span class="num">3</span>
             <h3>Dùng thử</h3>
             <p>Tải lại các tab đang mở. Bôi đen một đoạn chữ bất kỳ và bấm vào biểu tượng LingoNest
               hiện ra bên cạnh, hoặc chuột phải rồi chọn <b>LingoNest</b>.</p>
-            <p>Muốn dùng phím tắt thì xem <a href="#phim-tat">phần ngay bên dưới</a>.</p>
-          </article>
-        </div>
+            <p>Muốn nhanh hơn nữa thì <a href="#phim-tat">gán phím tắt</a>.</p>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <section id="phim-tat">
-      <div class="wrap two">
-        <div>
-          <h2>Dùng phím tắt cho nhanh</h2>
-          <p>LingoNest không đặt sẵn phím tắt nào, bạn tự chọn phím mình thích. Trên Chrome, mở
-            <code>chrome://extensions/shortcuts</code> và gán phím cho từng lệnh. Trên Firefox,
-            vào <code>about:addons</code>, bấm ⚙ rồi chọn <b>Manage Extension Shortcuts</b>.</p>
-          <p>Có năm lệnh để gán:</p>
-          <ul>
-            <li>Dịch đoạn đang bôi đen</li>
-            <li>Sửa ngữ pháp</li>
-            <li>Tra từ</li>
-            <li>Dịch rồi thay luôn đoạn chữ trong ô soạn tin</li>
-            <li>Sửa ngữ pháp rồi thay luôn</li>
-          </ul>
-          <p class="small">Trong video dùng <kbd>Alt</kbd>+<kbd>Shift</kbd> kèm một chữ cái. Bạn
-            chọn tổ hợp nào cũng được, miễn là trình duyệt chưa dùng phím đó.</p>
+    <section id="hoi-dap" class="alt">
+      <div class="wrap narrow">
+        <div class="head">
+          <h2>Hỏi đáp</h2>
         </div>
-        <video class="shot" autoplay muted loop playsinline preload="metadata"
-          poster="media/shortcuts-poster.jpg?v=0.9.0" width="1280" height="800"
-          aria-label="Video: gán phím tắt cho LingoNest trong Chrome, rồi dùng phím tắt để dịch, tra từ, sửa ngữ pháp và thay chữ ngay trong ô soạn tin.">
-          <source src="media/shortcuts.mp4?v=0.9.0" type="video/mp4">
-        </video>
-      </div>
-    </section>
-
-    <section id="groq" class="alt">
-      <div class="wrap two">
-        <div>
-          <h2>Vì sao cần key Groq?</h2>
+        <details>
+          <summary>Có mất phí không?</summary>
+          <p>Không. LingoNest miễn phí, key Groq cũng miễn phí. Gói miễn phí của Groq đủ cho nhu
+            cầu hằng ngày. Nếu dùng dồn dập quá, Groq sẽ bắt chờ một chút, đợi vài giây rồi thử lại
+            là được.</p>
+        </details>
+        <details>
+          <summary>Vì sao cần key Groq?</summary>
           <p>LingoNest không tự dịch mà nhờ mô hình <b>gpt-oss-120b</b> chạy trên Groq. Groq trả
-            lời rất nhanh, thường chưa tới một giây, và cho dùng miễn phí đủ cho nhu cầu hằng
-            ngày.</p>
-          <p>Mỗi người dùng key của mình nên không ai phải trả tiền thay ai. Nếu dùng dồn dập
-            quá, Groq sẽ bắt chờ một chút. Đợi vài giây rồi thử lại là được.</p>
-        </div>
-        <figure>
-          <img class="shot" src="images/settings-key.png?v=0.9.0" alt="Trang Settings: ô Groq API key, đã kết nối">
-          <figcaption>Trang Settings sau khi dán key</figcaption>
-        </figure>
+            lời rất nhanh, thường chưa tới một giây. Mỗi người dùng key của mình nên không ai phải
+            trả tiền thay ai.</p>
+        </details>
+        <details>
+          <summary>Chữ tôi bôi đen được gửi đi đâu?</summary>
+          <p>LingoNest chỉ gửi chữ đi khi bạn bấm dịch, sửa hay tra từ. Chữ được gửi thẳng tới
+            Groq, không qua máy chủ nào khác. Key Groq và lịch sử chỉ lưu trong trình duyệt của bạn,
+            và lịch sử tắt được trong Settings.</p>
+        </details>
+        <details>
+          <summary>Vì sao tiện ích xin quyền trên mọi trang?</summary>
+          <p>Để biết khi nào bạn bôi đen chữ và hiện biểu tượng bên cạnh. Ngoài việc đó ra, nó
+            không đọc gì khác.</p>
+        </details>
+        <details>
+          <summary>Hỗ trợ những ngôn ngữ nào?</summary>
+          <p>Hiện là tiếng Anh và tiếng Việt. Sửa ngữ pháp dành cho tiếng Anh, phần giải thích có
+            thể bằng tiếng Việt hoặc tiếng Anh.</p>
+        </details>
+        <details>
+          <summary>Cập nhật bản mới thế nào?</summary>
+          <p>Firefox tự cập nhật. Trên Chrome, tải lại file zip, giải nén đè lên thư mục cũ rồi
+            bấm nút ⟳ của LingoNest trong <code>chrome://extensions</code>. Key và các thiết lập
+            vẫn còn nguyên.</p>
+        </details>
       </div>
     </section>
 
-    <section id="rieng-tu">
+    <section class="cta">
       <div class="wrap">
-        <h2>Quyền riêng tư</h2>
-        <ul class="privacy">
-          <li>LingoNest chỉ gửi chữ đi khi bạn bấm dịch, sửa hay tra từ. Chữ được gửi thẳng tới
-            Groq, không qua máy chủ nào khác.</li>
-          <li>Key Groq và lịch sử chỉ lưu trong trình duyệt của bạn. Lịch sử tắt được trong
-            Settings.</li>
-          <li>Tiện ích xin quyền trên mọi trang để biết khi nào bạn bôi đen chữ. Ngoài việc đó ra,
-            nó không đọc gì khác.</li>
-        </ul>
+        <h2>Thử LingoNest ngay</h2>
+        <p>Cài mất vài phút, dùng miễn phí.</p>
+        <div class="buttons center">
+          <a class="btn primary" href="#chrome">Cài cho Chrome / Edge</a>
+          <a class="btn" href="#firefox">Cài cho Firefox</a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap row">
-      <span>LingoNest · mã nguồn mở</span>
-      <a href="https://github.com/hungnguyen7/lingonest">github.com/hungnguyen7/lingonest</a>
+      <a class="brand small" href="#"><img src="images/logo.png?v=0.9.0" alt="" width="22" height="22">LingoNest</a>
+      <span class="links">
+        <a href="https://github.com/hungnguyen7/lingonest">GitHub</a>
+        <a href="https://github.com/hungnguyen7/lingonest/releases">Các bản phát hành</a>
+      </span>
     </div>
   </footer>
-
 </body>
 </html>
