@@ -36,3 +36,9 @@ test("the same text rewritten in another tone is kept", () => {
   assert.equal(addEntry([rw("formal")], rw("casual")).length, 2);
   assert.equal(addEntry([rw("formal")], rw("formal")).length, 1);
 });
+
+test("rewrites with different styles are separate entries", () => {
+  const a = { mode: "rewrite", text: "x", tone: "formal", style: "IT", at: 1 };
+  const b = { mode: "rewrite", text: "x", tone: "formal", style: "short", at: 2 };
+  assert.equal(addEntry([a], b).length, 2);
+});

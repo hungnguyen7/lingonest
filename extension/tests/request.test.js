@@ -54,3 +54,9 @@ test("lookup sends word, context and auto target", () => {
     path: "/v1/lookup", body: { word: "run", context: "She runs it.", target: "auto" },
   });
 });
+
+test("rewrite with a style sends style instead of tone", () => {
+  assert.deepEqual(buildRequest({ mode: "rewrite", text: "hi", tone: "formal", style: "use IT terms" }), {
+    path: "/v1/rewrite", body: { text: "hi", style: "use IT terms", retry: false },
+  });
+});
