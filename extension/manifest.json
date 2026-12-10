@@ -49,13 +49,13 @@
   "commands": {
     "translate": {
       "suggested_key": {
-        "default": "Alt+Shift+T"
+        "default": "Ctrl+Shift+L"
       },
       "description": "Translate the selected text"
     },
     "correct": {
       "suggested_key": {
-        "default": "Alt+Shift+G"
+        "default": "Ctrl+Shift+E"
       },
       "description": "Fix grammar of the selected text"
     },
@@ -64,13 +64,13 @@
     },
     "translate-replace": {
       "suggested_key": {
-        "default": "Alt+Shift+R"
+        "default": "Ctrl+Shift+Y"
       },
       "description": "Translate the selection and replace it in place"
     },
     "correct-replace": {
       "suggested_key": {
-        "default": "Alt+Shift+F"
+        "default": "Ctrl+Shift+F"
       },
       "description": "Fix grammar of the selection and replace it in place"
     }

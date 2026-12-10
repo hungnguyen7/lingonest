@@ -31,3 +31,16 @@ test("suggested shortcuts are unique", () => {
   const keys = Object.values(manifest.commands).filter((c) => c.suggested_key).map((c) => c.suggested_key.default);
   assert.equal(new Set(keys).size, keys.length);
 });
+
+test("suggested shortcuts use Ctrl+Shift and avoid browser and editor shortcuts", () => {
+  // Chrome: T reopen tab, N incognito, W/Q close, R hard reload, B/O bookmarks, I/J/C devtools,
+  // A tab search, D bookmark all, M profiles, G find previous. Editors: V paste plain, Z redo.
+  // Linux IBus: U unicode input.
+  const taken = new Set("TNWQRBOIJCADMGVZU");
+  for (const [name, c] of Object.entries(manifest.commands)) {
+    if (!c.suggested_key) continue;
+    const m = c.suggested_key.default.match(/^Ctrl\+Shift\+([A-Z0-9])$/);
+    assert.ok(m, `${name}: ${c.suggested_key.default} is not Ctrl+Shift+<key>`);
+    assert.ok(!taken.has(m[1]), `${name}: Ctrl+Shift+${m[1]} clashes with a built-in shortcut`);
+  }
+});
