@@ -1,7 +1,7 @@
 import { buildHeaders, loadSettings, originPattern } from "./lib/settings.js";
 import { createSSEParser } from "./lib/sse.js";
 import { buildRequest } from "./lib/request.js";
-import { HISTORY_KEY, addEntry } from "./lib/history.js";
+import { HISTORY_KEY, addEntry, historyEntry } from "./lib/history.js";
 import "./lib/tones.js";
 
 const { TONES } = globalThis.LingoTones;
@@ -148,8 +148,7 @@ async function stream(port, msg, signal) {
     if (ev.type === "meta") target = ev.target;
     if (ev.type === "delta") result += ev.text;
     if (ev.type === "done" && s.historyEnabled && msg.mode !== "explain") {
-      saveHistory({ mode: msg.mode, text: msg.text, result: result.trim(), target,
-        tone: msg.mode === "rewrite" ? (msg.tone || "formal") : undefined, at: Date.now() });
+      saveHistory(historyEntry(msg, result, target));
     }
     send(ev);
   });

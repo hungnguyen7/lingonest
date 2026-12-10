@@ -5,7 +5,9 @@ import { flipLang } from "./lib/request.js";
 const $ = (id) => document.getElementById(id);
 const { svg, hydrate } = globalThis.LingoIcons;
 const { diffWords, countChanges } = globalThis.LingoDiff;
-const { TONES, toneLabel } = globalThis.LingoTones;
+const { TONES } = globalThis.LingoTones;
+const Styles = globalThis.LingoStyles;
+const NEW_STYLE = "__new__";
 const { lookupWord } = globalThis.LingoWords;
 const Lookup = globalThis.LingoLookup;
 
@@ -24,6 +26,8 @@ const state = {
   port: null,
   maxChars: 5000,
   last: null, // { mode, text, result, target, auto }
+  styles: [], // custom rewrite styles
+  tone: "formal", // last real picker value, to restore after "+ New style…"
 };
 
 // ---------- streaming ----------
@@ -93,7 +97,9 @@ function setLoading() {
 }
 
 function run({ retry = false, text = $("input").value, target = $("target").value,
-  tone = $("tone").value } = {}) {
+  tone = $("tone").value, style } = {}) {
+  // A style stored with a history entry wins, so Retry works after the style changed.
+  const rw = style ? { style: style.style, styleName: style.styleName } : Styles.toRequest(tone, state.styles);
   const mode = state.tab;
   if (!text.trim()) return $("input").focus();
   if (text.length > state.maxChars) return;
@@ -105,13 +111,13 @@ function run({ retry = false, text = $("input").value, target = $("target").valu
   setLoading();
   $("outLabel").textContent = mode === "translate"
     ? (target === "auto" ? "Translation" : LANG[target])
-    : mode === "rewrite" ? `Rewritten · ${toneLabel(tone)}` : "Corrected";
+    : mode === "rewrite" ? `Rewritten · ${Styles.rewriteLabel({ tone, ...rw })}` : "Corrected";
   $("run").disabled = true;
 
   let out = "", resolved = target;
   const msg = { mode, text, retry };
   if (mode === "translate") msg.target = target;
-  if (mode === "rewrite") msg.tone = tone;
+  if (mode === "rewrite") Object.assign(msg, { tone }, rw);
 
   state.port = request(msg, {
     onMeta(ev) {
@@ -128,7 +134,8 @@ function run({ retry = false, text = $("input").value, target = $("target").valu
       state.port = null;
       $("run").disabled = false;
       showResult({ mode, text, result: out.trim(), target: mode === "translate" ? resolved : undefined,
-        tone: mode === "rewrite" ? tone : undefined, auto: target === "auto" });
+        tone: mode === "rewrite" ? tone : undefined, auto: target === "auto",
+        ...(mode === "rewrite" ? { style: rw.style, styleName: rw.styleName } : {}) });
     },
     onError(ev) {
       state.port = null;
@@ -194,7 +201,7 @@ function showResult(entry) {
     badge.hidden = true;
     $("explain").hidden = true;
   } else if (entry.mode === "rewrite") {
-    $("outLabel").textContent = `Rewritten · ${toneLabel(entry.tone)}`;
+    $("outLabel").textContent = `Rewritten · ${Styles.rewriteLabel(entry)}`;
     result.textContent = entry.result;
     badge.hidden = true;
     $("explain").hidden = true;
@@ -301,7 +308,7 @@ async function renderHistory() {
     li.querySelector(".badge").textContent = {
       translate: `→ ${LANG[entry.target] || entry.target}`,
       correct: "Grammar",
-      rewrite: `Rewrite · ${toneLabel(entry.tone)}`,
+      rewrite: `Rewrite · ${Styles.rewriteLabel(entry)}`,
       lookup: "Dictionary",
     }[entry.mode] || entry.mode;
     li.querySelector(".h-meta span:last-child").textContent = timeAgo(entry.at);
@@ -314,7 +321,7 @@ async function renderHistory() {
 
 function openEntry(entry) {
   showView("work");
-  if (entry.mode === "rewrite" && entry.tone) $("tone").value = entry.tone;
+  if (entry.mode === "rewrite" && entry.tone) setTone(entry.tone);
   setTab(tabOf(entry.mode));
   $("input").value = entry.text;
   if (entry.mode === "translate") $("target").value = entry.target || "auto";
@@ -375,7 +382,7 @@ async function restoreDraft() {
   if (d) {
     $("input").value = d.text || "";
     $("target").value = d.target || "auto";
-    $("tone").value = d.tone || "formal";
+    setTone(d.tone || "formal");
     state.tab = MODE[d.tab] ? d.tab : "translate";
   }
   updateToneHint();
@@ -386,18 +393,41 @@ async function restoreDraft() {
 
 // ---------- tones ----------
 
+const option = (value, label) => Object.assign(document.createElement("option"), { value, textContent: label });
+
+// Presets, then "My styles", then "+ New style…". Keeps the selection when it still exists.
 function fillTones() {
-  for (const t of TONES) {
-    const o = document.createElement("option");
-    o.value = t.id;
-    o.textContent = t.label;
-    $("tone").appendChild(o);
+  const select = $("tone"), keep = state.tone;
+  select.innerHTML = "";
+  for (const t of TONES) select.appendChild(option(t.id, t.label));
+  if (state.styles.length) {
+    const group = Object.assign(document.createElement("optgroup"), { label: "My styles" });
+    for (const s of state.styles) group.appendChild(option(Styles.PREFIX + s.id, s.name));
+    select.appendChild(group);
   }
+  select.appendChild(option(NEW_STYLE, "+ New style…"));
+  setTone(keep);
+}
+
+// Selects a tone or style value, falling back to Formal when it no longer exists.
+function setTone(value) {
+  const select = $("tone");
+  select.value = value;
+  if (select.value !== value || value === NEW_STYLE) select.value = "formal";
+  state.tone = select.value;
   updateToneHint();
 }
 
 function updateToneHint() {
-  $("toneHint").textContent = TONES.find((t) => t.id === $("tone").value)?.hint || "";
+  const value = $("tone").value;
+  const style = state.styles.find((s) => Styles.PREFIX + s.id === value);
+  $("toneHint").textContent = style ? style.instruction : TONES.find((t) => t.id === value)?.hint || "";
+  $("toneHint").title = $("toneHint").textContent;
+}
+
+async function loadStyles() {
+  state.styles = Styles.fromStorage(await chrome.storage.sync.get(null));
+  fillTones();
 }
 
 // ---------- wiring ----------
@@ -417,7 +447,8 @@ $("retry").addEventListener("click", () => {
   const last = state.last;
   if (!last) return;
   if (last.mode === "lookup") return runLookup(last.text);
-  run({ retry: true, text: last.text, target: last.auto ? "auto" : last.target, tone: last.tone });
+  run({ retry: true, text: last.text, target: last.auto ? "auto" : last.target, tone: last.tone,
+    style: last.style ? { style: last.style, styleName: last.styleName } : undefined });
 });
 $("explain").addEventListener("click", explain);
 $("swap").addEventListener("click", swap);
@@ -441,6 +472,12 @@ $("target").addEventListener("change", () => {
 });
 $("input").addEventListener("input", onInput);
 $("tone").addEventListener("change", () => {
+  if ($("tone").value === NEW_STYLE) {
+    $("tone").value = state.tone;
+    chrome.tabs.create({ url: chrome.runtime.getURL("options.html#styles") });
+    return;
+  }
+  state.tone = $("tone").value;
   updateToneHint();
   if (state.last?.mode === "rewrite") clearOutput();
   saveDraft();
@@ -453,5 +490,8 @@ $("clearHistory").addEventListener("click", async () => {
   renderHistory();
 });
 
-restoreDraft();
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && Object.keys(changes).some((k) => k.startsWith(Styles.PREFIX))) loadStyles();
+});
+loadStyles().then(restoreDraft);
 checkStatus();

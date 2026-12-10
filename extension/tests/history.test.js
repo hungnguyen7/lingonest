@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addEntry } from "../lib/history.js";
+import * as HistoryMod from "../lib/history.js";
 
 const entry = (text, extra = {}) => ({ mode: "translate", text, result: "r", target: "vi", at: 1, ...extra });
 
@@ -41,4 +42,19 @@ test("rewrites with different styles are separate entries", () => {
   const a = { mode: "rewrite", text: "x", tone: "formal", style: "IT", at: 1 };
   const b = { mode: "rewrite", text: "x", tone: "formal", style: "short", at: 2 };
   assert.equal(addEntry([a], b).length, 2);
+});
+
+test("historyEntry keeps the style of a rewrite", () => {
+  const { historyEntry } = HistoryMod;
+  const e = historyEntry({ mode: "rewrite", text: "x", tone: "style:a", style: "IT terms", styleName: "IT" }, " y ", undefined, 5);
+  assert.deepEqual(e, { mode: "rewrite", text: "x", result: "y", target: undefined, tone: "style:a",
+    style: "IT terms", styleName: "IT", at: 5 });
+});
+
+test("historyEntry defaults a rewrite to Formal and drops tone for other modes", () => {
+  const { historyEntry } = HistoryMod;
+  assert.equal(historyEntry({ mode: "rewrite", text: "x" }, "y", undefined, 1).tone, "formal");
+  const t = historyEntry({ mode: "translate", text: "x", tone: "formal" }, "y", "vi", 1);
+  assert.equal(t.tone, undefined);
+  assert.equal(t.target, "vi");
 });
