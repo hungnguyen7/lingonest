@@ -105,6 +105,8 @@ Short, concrete descriptions work best ("short sentences, no emoji, keep technic
 
 Toolbar icon → ⚙, or right-click the toolbar icon → Options:
 
+<img src="docs/images/settings-server.png" alt="Server connection settings: server URL, API token and Groq API key, connected" width="520">
+
 - **Server connection:** server URL, API token and your **Groq API key** (when the server
   asks for one), with a connection test.
 - **Explain grammar fixes in:** Vietnamese (default) or English.
