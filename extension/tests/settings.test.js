@@ -40,5 +40,23 @@ test("buildHeaders skips Cloudflare Access headers when incomplete", () => {
 import { SERVER_KEYS } from "../lib/settings.js";
 
 test("the server form only saves connection settings, never preferences", () => {
-  assert.deepEqual(SERVER_KEYS, ["serverUrl", "apiToken", "cfClientId", "cfClientSecret"]);
+  assert.deepEqual(SERVER_KEYS, ["serverUrl", "apiToken", "llmKey", "cfClientId", "cfClientSecret"]);
+});
+
+import { describeAuthFailure } from "../lib/settings.js";
+
+test("buildHeaders sends the user's Groq key", () => {
+  assert.equal(buildHeaders({ apiToken: "t", llmKey: " gsk_1 " })["X-LLM-Key"], "gsk_1");
+});
+
+test("buildHeaders skips an empty or blank Groq key", () => {
+  assert.equal("X-LLM-Key" in buildHeaders({ apiToken: "t", llmKey: "" }), false);
+  assert.equal("X-LLM-Key" in buildHeaders({ apiToken: "t", llmKey: "   " }), false);
+});
+
+test("describeAuthFailure tells key problems from token problems", () => {
+  assert.match(describeAuthFailure("missing LLM API key"), /Enter your Groq API key/);
+  assert.match(describeAuthFailure("LLM API key rejected by the model provider"), /Groq rejected/);
+  assert.match(describeAuthFailure("invalid or missing token"), /Invalid API token/);
+  assert.match(describeAuthFailure(undefined), /Invalid API token/);
 });

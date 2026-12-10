@@ -1,4 +1,4 @@
-import { buildHeaders, loadSettings, originPattern } from "./lib/settings.js";
+import { buildHeaders, describeAuthFailure, loadSettings, originPattern } from "./lib/settings.js";
 import { createSSEParser } from "./lib/sse.js";
 import { buildRequest } from "./lib/request.js";
 import { HISTORY_KEY, addEntry, historyEntry } from "./lib/history.js";
@@ -82,7 +82,9 @@ async function serverInfo() {
       headers: buildHeaders(s), redirect: "manual", signal: AbortSignal.timeout(6000),
     });
     if (res.type === "opaqueredirect") return { ok: false, message: "Blocked by Cloudflare Access" };
-    if (res.status === 401) return { ok: false, needsSetup: true, message: "Invalid API token" };
+    if (res.status === 401) {
+      return { ok: false, needsSetup: true, message: describeAuthFailure(await errorDetail(res)) };
+    }
     if (!res.ok) return { ok: false, message: `Server error (HTTP ${res.status})` };
     return { ok: true, ...(await res.json()) };
   } catch {
@@ -144,7 +146,7 @@ async function stream(port, msg, signal) {
     return;
   }
   if (msg.mode === "lookup") {
-    if (!res.ok) return send({ type: "error", message: await describeFailure(res) });
+    if (!res.ok) return send({ type: "error", message: await describeFailure(res), needsSetup: res.status === 401 });
     let data;
     try {
       data = await res.json();
@@ -161,13 +163,16 @@ async function stream(port, msg, signal) {
     return;
   }
   if (!res.ok || !res.headers.get("content-type")?.startsWith("text/event-stream")) {
-    return send({ type: "error", message: await describeFailure(res) });
+    return send({ type: "error", message: await describeFailure(res), needsSetup: res.status === 401 });
   }
 
   let result = "", target;
   const feed = createSSEParser((ev) => {
     if (ev.type === "meta") target = ev.target;
     if (ev.type === "delta") result += ev.text;
+    if (ev.type === "error" && /LLM API key rejected/.test(ev.message)) {
+      ev = { ...ev, message: describeAuthFailure(ev.message), needsSetup: true };
+    }
     if (ev.type === "done" && s.historyEnabled && msg.mode !== "explain") {
       saveHistory(historyEntry(msg, result, target));
     }
@@ -190,12 +195,16 @@ async function saveHistory(entry) {
   await chrome.storage.local.set({ [HISTORY_KEY]: addEntry(list, entry) });
 }
 
+async function errorDetail(res) {
+  try { return (await res.json())?.detail; } catch { return undefined; }
+}
+
 async function describeFailure(res) {
   if (res.type === "opaqueredirect") {
     return "The server redirected the request. Cloudflare Access is probably on: set the service token in LingoNest settings.";
   }
   switch (res.status) {
-    case 401: return "Invalid API token. Check LingoNest settings.";
+    case 401: return describeAuthFailure(await errorDetail(res));
     case 403: return "Forbidden. Check the Cloudflare Access service token.";
     case 413: return "The selected text is too long.";
     case 502: case 503: case 504: case 524:

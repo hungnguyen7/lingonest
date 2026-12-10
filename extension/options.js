@@ -70,13 +70,17 @@ chrome.commands.getAll().then((commands) => {
 
 // ---------- interactions ----------
 
-$("revealToken").addEventListener("click", () => {
-  const input = $("apiToken");
-  const show = input.type === "password";
-  input.type = show ? "text" : "password";
-  $("revealToken").innerHTML = svg(show ? "eyeOff" : "eye");
-  $("revealToken").setAttribute("aria-label", show ? "Hide token" : "Show token");
-});
+function revealToggle(buttonId, inputId, noun) {
+  $(buttonId).addEventListener("click", () => {
+    const input = $(inputId);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    $(buttonId).innerHTML = svg(show ? "eyeOff" : "eye");
+    $(buttonId).setAttribute("aria-label", `${show ? "Hide" : "Show"} ${noun}`);
+  });
+}
+revealToggle("revealToken", "apiToken", "token");
+revealToggle("revealKey", "llmKey", "key");
 
 $("editShortcuts").addEventListener("click", () =>
   chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
@@ -131,9 +135,14 @@ $("form").addEventListener("submit", async (e) => {
 
   const info = await chrome.runtime.sendMessage({ type: "lingonest:info" });
   $("save").disabled = false;
-  if (info?.ok) {
+  if (info?.ok && info.llm_key_required && !s.llmKey.trim()) {
+    showStatus("err", "alert", "<b>Saved, but this server needs your Groq API key.</b> Enter it above and save again.");
+  } else if (info?.ok && info.llm_key_ok === false) {
+    showStatus("err", "alert", "<b>Saved, but Groq rejected this key.</b> Check the Groq API key.");
+  } else if (info?.ok) {
     showStatus("ok", "check",
       `<b>Connected.</b> Model <b>${escapeHtml(info.model)}</b> · server v${escapeHtml(info.version)}`
+      + (info.llm_key_ok ? " · Groq key OK" : "")
       + ` · up to ${Number(info.max_input_chars).toLocaleString()} characters`);
   } else {
     showStatus("err", "alert", `<b>Saved, but the connection failed.</b> ${escapeHtml(info?.message || "Unknown error")}`);
