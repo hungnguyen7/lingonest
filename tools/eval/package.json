@@ -1,0 +1,10 @@
+{
+  "name": "lingonest-eval",
+  "private": true,
+  "type": "module",
+  "description": "Runs LingoNest's prompts against Groq on a fixed set of cases and writes a report.",
+  "scripts": {
+    "eval": "node run.mjs",
+    "test": "node --test"
+  }
+}
