@@ -66,6 +66,8 @@ curl -s http://127.0.0.1:8080/v1/correct -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"text":"he go to school yesterday","stream":false}'
 ```
 
+With `LLM_KEY_FROM_CLIENT=true`, add your own key: `-H "X-LLM-Key: gsk_..."`.
+
 ### Settings (`.env`)
 
 | Variable | Default | Meaning |
@@ -239,6 +241,9 @@ docker compose exec lingonest python -m eval.run --models qwen3:4b-instruct,gemm
 docker compose cp lingonest:/tmp/eval ./eval/results/latest
 # open eval/results/latest/report.md
 ```
+
+The eval calls the model directly with `LLM_API_KEY`. On a server with
+`LLM_KEY_FROM_CLIENT=true` that is empty, so pass a key: `--api-key gsk_...`.
 
 Options: `--only translate,correct` to run some modes, `--no-think on|off` (default: the
 server's `LLM_NO_THINK`), `--cases my-cases.jsonl`. Add your own real sentences to
