@@ -100,6 +100,34 @@
         </div>
       </section>
 
+      <section class="card" id="styles">
+        <div class="card-head">
+          <span class="card-icon" data-icon="pen"></span>
+          <div><h2>Rewrite styles</h2>
+            <p>Describe how you write; pick the style in Rewrite like a tone.</p></div>
+        </div>
+        <ul class="styles" id="styleList"></ul>
+        <p class="muted styles-empty" id="stylesEmpty">No styles yet.</p>
+        <div class="style-editor" id="styleEditor" hidden>
+          <div class="field">
+            <label for="styleName">Name</label>
+            <input id="styleName" class="input" autocomplete="off" placeholder="IT simple">
+          </div>
+          <div class="field">
+            <label for="styleInstruction">How to write</label>
+            <textarea id="styleInstruction" class="input textarea plain" rows="3"
+              placeholder="basic but advanced when using IT technology words"></textarea>
+            <small><span id="styleCount">0</span>/<span id="styleMax"></span> characters</small>
+          </div>
+          <div class="status err" id="styleError" role="alert" hidden></div>
+          <div class="row-actions editor-actions">
+            <button type="button" class="btn primary sm" id="styleSave">Save style</button>
+            <button type="button" class="btn ghost sm" id="styleCancel">Cancel</button>
+          </div>
+        </div>
+        <button type="button" class="btn ghost sm" id="styleNew">+ New style</button>
+      </section>
+
       <section class="card">
         <div class="card-head">
           <span class="card-icon" data-icon="keyboard"></span>
@@ -118,6 +146,8 @@
   </div>
 
   <script src="ui/icons.js"></script>
+  <script src="lib/tones.js"></script>
+  <script src="lib/styles.js"></script>
   <script type="module" src="options.js"></script>
 </body>
 </html>
