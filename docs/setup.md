@@ -220,7 +220,8 @@ docker compose up -d
 `docker compose up -d` without the tunnel (leave `COMPOSE_PROFILES` out of `.env`) serves the
 page on `http://127.0.0.1:8080` for a local check. To publish a change, copy the repository
 to the host (`git archive --prefix=lingonest/ HEAD | ssh <host> tar x`): nginx serves `site/`
-straight from disk, no restart needed.
+straight from disk, no restart needed. Cloudflare caches images, CSS and the video for 4 hours, so
+`index.html` links them with `?v=<version>`: bump it when one of them changes.
 
 The demo video and the Settings and popup screenshots are recorded by
 [tools/demo-video](../tools/demo-video/README.md).
