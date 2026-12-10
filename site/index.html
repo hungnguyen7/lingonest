@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LingoNest: dịch và sửa ngữ pháp ngay trên trang web</title>
-  <meta name="description" content="Tiện ích trình duyệt cho Chrome, Edge và Firefox: dịch, sửa ngữ pháp, viết lại văn bản và tra từ, ngay trên trang bạn đang đọc.">
+  <title>LingoNest: bôi đen là dịch, sửa ngữ pháp trong trình duyệt</title>
+  <meta name="description" content="Tiện ích cho Chrome, Edge và Firefox. Bôi đen chữ trên bất kỳ trang nào để dịch, sửa ngữ pháp hoặc viết lại.">
   <link rel="icon" href="images/logo.png?v=0.9.0">
   <link rel="stylesheet" href="style.css?v=0.9.1">
 </head>
@@ -26,15 +26,15 @@
       <div class="wrap hero-grid">
         <div>
           <p class="eyebrow">Tiện ích cho Chrome, Edge, Brave và Firefox</p>
-          <h1>Dịch và sửa ngữ pháp, ngay trên trang bạn đang đọc</h1>
-          <p class="lead">Bôi đen một đoạn chữ, bấm biểu tượng LingoNest: bản dịch, câu đã sửa
-            hoặc cách viết lại hiện ra ngay cạnh đó. Không phải chép sang tab khác.</p>
+          <h1>Bôi đen là dịch được</h1>
+          <p class="lead">Đang đọc tài liệu hay đang viết email, bạn chỉ cần bôi đen đoạn chữ rồi
+            bấm vào biểu tượng LingoNest. Bản dịch hoặc câu đã sửa hiện ngay bên cạnh, khỏi phải
+            mở thêm tab.</p>
           <div class="buttons">
             <a class="btn primary" href="#chrome">Cài cho Chrome / Edge</a>
             <a class="btn" href="#firefox">Cài cho Firefox</a>
           </div>
-          <p class="note">Miễn phí, mã nguồn mở. Chỉ cần một Groq API key miễn phí, không
-            cần server nào.</p>
+          <p class="note">Miễn phí và mã nguồn mở. Bạn chỉ cần một key Groq, cũng miễn phí.</p>
         </div>
         <video class="shot hero-shot" autoplay muted loop playsinline preload="metadata"
           poster="media/demo-poster.jpg?v=0.9.0" width="1280" height="800"
@@ -50,48 +50,48 @@
         <div class="features">
           <article>
             <h3>Dịch</h3>
-            <p>Hiện có tiếng Anh và tiếng Việt, tự nhận chiều dịch: chữ có dấu tiếng Việt thì
-              dịch sang tiếng Anh, còn lại dịch sang tiếng Việt. Bấm ⇄ để đổi chiều.</p>
+            <p>Hiện dịch qua lại giữa tiếng Anh và tiếng Việt. LingoNest tự biết bạn đang đưa vào
+              tiếng nào. Muốn đổi chiều thì bấm ⇄.</p>
           </article>
           <article>
             <h3>Sửa ngữ pháp</h3>
-            <p>Sửa ngữ pháp, chính tả, dấu câu và tô rõ từng chỗ đã đổi. Bấm <b>Explain</b>
-              để xem vì sao, bằng tiếng Việt.</p>
+            <p>Sửa lỗi ngữ pháp, chính tả, dấu câu và tô màu chỗ đã sửa. Chưa hiểu vì sao sai thì
+              bấm <b>Explain</b> để đọc giải thích bằng tiếng Việt.</p>
           </article>
           <article>
-            <h3>Viết lại theo giọng văn</h3>
-            <p>Trang trọng, thân mật, lịch sự, ngắn gọn… hoặc theo phong cách bạn tự mô tả và
-              lưu lại để dùng lần sau.</p>
+            <h3>Viết lại</h3>
+            <p>Muốn câu văn trang trọng hơn, lịch sự hơn hay ngắn hơn thì chọn giọng văn tương ứng.
+              Bạn cũng có thể tự mô tả kiểu viết mình thích rồi lưu lại.</p>
           </article>
           <article>
-            <h3>Tra từ trong ngữ cảnh</h3>
-            <p>Bôi đen một từ: phiên âm, nghĩa <em>trong đúng câu bạn đang đọc</em>, ví dụ song
-              ngữ và phát âm.</p>
+            <h3>Tra từ</h3>
+            <p>Bôi đen một từ để xem phiên âm, cách đọc, ví dụ, và nghĩa của từ trong chính câu bạn
+              đang đọc.</p>
           </article>
           <article>
-            <h3>Thay thế tại chỗ</h3>
-            <p>Trong ô soạn thảo (Gmail, Slack, Teams…): gõ tiếng Việt, bấm phím tắt, đoạn chữ
-              thành tiếng Anh ngay tại chỗ. <kbd>Ctrl</kbd>+<kbd>Z</kbd> để hoàn tác.</p>
+            <h3>Thay chữ ngay trong ô soạn tin</h3>
+            <p>Đang soạn tin trên Gmail, Slack hay Teams? Gõ tiếng Việt, bấm phím tắt là đoạn đó
+              thành tiếng Anh luôn. Lỡ tay thì <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
           </article>
           <article>
             <h3>Cửa sổ dịch nhanh</h3>
-            <p>Bấm biểu tượng trên thanh công cụ để dán đoạn dài, dịch hoặc sửa, và xem lại 50
-              kết quả gần nhất.</p>
+            <p>Bấm biểu tượng trên thanh công cụ để dán một đoạn dài vào dịch hoặc sửa. Ở đây cũng
+              xem lại được 50 kết quả gần nhất.</p>
           </article>
         </div>
 
         <div class="gallery">
           <figure>
             <img class="shot" src="images/grammar.png?v=0.9.0" alt="Sửa ngữ pháp, các chỗ thay đổi được tô màu">
-            <figcaption>Sửa ngữ pháp, thấy rõ từng chỗ đổi</figcaption>
+            <figcaption>Sửa ngữ pháp</figcaption>
           </figure>
           <figure>
             <img class="shot" src="images/rewrite-style.png?v=0.9.0" alt="Viết lại một tin nhắn theo phong cách tự đặt">
-            <figcaption>Viết lại theo phong cách của bạn</figcaption>
+            <figcaption>Viết lại theo kiểu của bạn</figcaption>
           </figure>
           <figure>
             <img class="shot" src="images/dictionary.png?v=0.9.0" alt="Thẻ tra từ với phiên âm và nghĩa trong ngữ cảnh">
-            <figcaption>Tra từ theo ngữ cảnh</figcaption>
+            <figcaption>Tra từ</figcaption>
           </figure>
           <figure>
             <img class="shot" src="images/popup.png?v=0.9.0" alt="Cửa sổ dịch nhanh trên thanh công cụ">
@@ -103,18 +103,18 @@
 
     <section id="cai-dat" class="alt">
       <div class="wrap">
-        <h2>Cài đặt trong 3 bước</h2>
+        <h2>Cài đặt</h2>
 
         <div class="steps">
           <article id="chrome">
             <span class="num">1a</span>
             <h3>Chrome, Edge, Brave</h3>
             <ol>
-              <li><a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip">Tải lingonest-extension.zip</a>
-                rồi giải nén vào một thư mục cố định, ví dụ <code>lingonest-extension</code>
-                trong thư mục người dùng. Đừng xoá thư mục này sau khi cài.</li>
-              <li>Mở <code>chrome://extensions</code> và bật <b>Developer mode</b>.</li>
-              <li>Bấm <b>Load unpacked</b>, chọn thư mục có file <code>manifest.json</code>.</li>
+              <li>Tải file <a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip">lingonest-extension.zip</a>
+                và giải nén vào một thư mục. Giữ thư mục này lại, đừng xoá.</li>
+              <li>Mở <code>chrome://extensions</code>, bật <b>Developer mode</b>.</li>
+              <li>Bấm <b>Load unpacked</b> và chọn thư mục vừa giải nén (thư mục có file
+                <code>manifest.json</code>).</li>
             </ol>
           </article>
 
@@ -122,54 +122,48 @@
             <span class="num">1b</span>
             <h3>Firefox</h3>
             <ol>
-              <li><a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-firefox.xpi">Tải lingonest-firefox.xpi</a>
-                (đã được Mozilla ký).</li>
-              <li>Kéo file vừa tải vào cửa sổ Firefox, hoặc <code>about:addons</code> → ⚙ →
-                <b>Install Add-on From File…</b></li>
-              <li>Bấm <b>Add</b>. Từ đó Firefox tự cập nhật LingoNest.</li>
+              <li>Tải file <a href="https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-firefox.xpi">lingonest-firefox.xpi</a>.</li>
+              <li>Kéo file vào cửa sổ Firefox rồi bấm <b>Add</b>.</li>
+              <li>Vậy là xong. Khi có bản mới, Firefox sẽ tự cập nhật.</li>
             </ol>
           </article>
 
           <article>
             <span class="num">2</span>
-            <h3>Dán Groq API key</h3>
+            <h3>Dán key Groq</h3>
             <ol>
-              <li>Tạo key miễn phí tại
-                <a href="https://console.groq.com/keys">console.groq.com/keys</a>
-                (chỉ cần đăng ký tài khoản).</li>
-              <li>Bấm biểu tượng LingoNest → ⚙, dán key vào ô <b>Groq API key</b>.</li>
-              <li>Bấm <b>Save &amp; test key</b>: thấy “Connected · Groq key OK” là xong.</li>
+              <li>Vào <a href="https://console.groq.com/keys">console.groq.com/keys</a>, đăng ký
+                rồi tạo một key. Không mất phí.</li>
+              <li>Bấm biểu tượng LingoNest, chọn ⚙ và dán key vào.</li>
+              <li>Bấm <b>Save &amp; test key</b>. Thấy chữ “Connected” là được.</li>
             </ol>
-            <p class="small">Key chỉ nằm trong trình duyệt của bạn và chỉ được gửi tới Groq.</p>
           </article>
 
           <article>
             <span class="num">3</span>
             <h3>Dùng thử</h3>
-            <p>Tải lại các tab đang mở, bôi đen một đoạn chữ bất kỳ rồi bấm biểu tượng
-              LingoNest hiện ra bên cạnh. Hoặc chuột phải → <b>LingoNest</b>.</p>
-            <p>Muốn dùng phím tắt? LingoNest không đặt sẵn phím nào, để không trùng với phím
-              của trình duyệt: Settings → <b>How to use</b> → <b>Change shortcuts</b>.</p>
+            <p>Tải lại các tab đang mở. Bôi đen một đoạn chữ bất kỳ và bấm vào biểu tượng LingoNest
+              hiện ra bên cạnh, hoặc chuột phải rồi chọn <b>LingoNest</b>.</p>
+            <p>Phím tắt không được đặt sẵn. Muốn dùng thì vào Settings, mục <b>How to use</b>,
+              bấm <b>Change shortcuts</b>.</p>
           </article>
         </div>
-
       </div>
     </section>
 
     <section id="groq">
       <div class="wrap two">
         <div>
-          <h2>Vì sao là Groq?</h2>
-          <p>LingoNest dùng mô hình <b>gpt-oss-120b</b> chạy trên Groq: nhanh (thường chưa tới
-            một giây cho một câu), dịch tốt, và có gói miễn phí đủ cho việc dùng
-            hằng ngày.</p>
-          <p>Mỗi người dùng key của riêng mình, nên không ai phải trả tiền hay dựng server
-            cho người khác. Nếu dùng quá giới hạn miễn phí trong một phút, LingoNest sẽ báo
-            và bạn chỉ cần thử lại sau ít giây.</p>
+          <h2>Vì sao cần key Groq?</h2>
+          <p>LingoNest không tự dịch mà nhờ mô hình <b>gpt-oss-120b</b> chạy trên Groq. Groq trả
+            lời rất nhanh, thường chưa tới một giây, và cho dùng miễn phí đủ cho nhu cầu hằng
+            ngày.</p>
+          <p>Mỗi người dùng key của mình nên không ai phải trả tiền thay ai. Nếu dùng dồn dập
+            quá, Groq sẽ bắt chờ một chút. Đợi vài giây rồi thử lại là được.</p>
         </div>
         <figure>
           <img class="shot" src="images/settings-key.png?v=0.9.0" alt="Trang Settings: ô Groq API key, đã kết nối">
-          <figcaption>Settings sau khi lưu key</figcaption>
+          <figcaption>Trang Settings sau khi dán key</figcaption>
         </figure>
       </div>
     </section>
@@ -178,12 +172,12 @@
       <div class="wrap">
         <h2>Quyền riêng tư</h2>
         <ul class="privacy">
-          <li>Văn bản chỉ được gửi khi bạn chọn một thao tác, và chỉ gửi thẳng tới Groq
-            (<code>api.groq.com</code>). Không có server trung gian nào.</li>
-          <li>Key Groq chỉ nằm trong trình duyệt của bạn.</li>
-          <li>Lịch sử chỉ nằm trong trình duyệt của bạn, và có thể tắt.</li>
-          <li>Tiện ích cần quyền trên mọi trang để hiện biểu tượng khi bạn bôi đen chữ; nó chỉ
-            theo dõi thao tác bôi đen.</li>
+          <li>LingoNest chỉ gửi chữ đi khi bạn bấm dịch, sửa hay tra từ. Chữ được gửi thẳng tới
+            Groq, không qua máy chủ nào khác.</li>
+          <li>Key Groq và lịch sử chỉ lưu trong trình duyệt của bạn. Lịch sử tắt được trong
+            Settings.</li>
+          <li>Tiện ích xin quyền trên mọi trang để biết khi nào bạn bôi đen chữ. Ngoài việc đó ra,
+            nó không đọc gì khác.</li>
         </ul>
       </div>
     </section>
