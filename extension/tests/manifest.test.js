@@ -21,3 +21,13 @@ test("every content script and icon file listed in the manifest exists", () => {
   ];
   for (const f of files) readFileSync(new URL(`../${f}`, import.meta.url));
 });
+
+test("at most 4 commands have a suggested shortcut (Chrome refuses to load more)", () => {
+  const withKeys = Object.values(manifest.commands).filter((c) => c.suggested_key);
+  assert.ok(withKeys.length <= 4, `${withKeys.length} suggested shortcuts`);
+});
+
+test("suggested shortcuts are unique", () => {
+  const keys = Object.values(manifest.commands).filter((c) => c.suggested_key).map((c) => c.suggested_key.default);
+  assert.equal(new Set(keys).size, keys.length);
+});

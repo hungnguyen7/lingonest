@@ -16,6 +16,9 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   chrome.contextMenus.create({ id: "lookup", parentId: "root", title: "Look up “%s”", contexts: ["selection"] });
   chrome.contextMenus.create({ id: "correct", parentId: "root", title: "Fix grammar", contexts });
   chrome.contextMenus.create({ id: "rewrite", parentId: "root", title: "Rewrite", contexts });
+  chrome.contextMenus.create({ id: "inplace-sep", parentId: "root", type: "separator", contexts: ["editable"] });
+  chrome.contextMenus.create({ id: "inplace:translate", parentId: "root", title: "Translate and replace", contexts: ["editable"] });
+  chrome.contextMenus.create({ id: "inplace:correct", parentId: "root", title: "Fix grammar and replace", contexts: ["editable"] });
   for (const t of TONES) {
     chrome.contextMenus.create({ id: `rewrite:${t.id}`, parentId: "rewrite", title: t.label, contexts });
   }
@@ -23,10 +26,17 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  const [mode, tone] = String(info.menuItemId).split(":");
-  run(tab, mode, info.frameId ?? 0, { tone });
+  const [kind, arg] = String(info.menuItemId).split(":");
+  if (kind === "inplace") return run(tab, arg, info.frameId ?? 0, { inplace: true });
+  run(tab, kind, info.frameId ?? 0, { tone: arg }); // e.g. "rewrite:formal"
 });
-chrome.commands.onCommand.addListener((command, tab) => run(tab, command, 0, {}));
+
+// Shortcuts that replace the selection without opening the panel.
+const INPLACE_COMMANDS = { "translate-replace": "translate", "correct-replace": "correct" };
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (INPLACE_COMMANDS[command]) return run(tab, INPLACE_COMMANDS[command], 0, { inplace: true });
+  run(tab, command, 0, {});
+});
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "lingonest:options") chrome.runtime.openOptionsPage();
@@ -59,15 +69,15 @@ async function serverInfo() {
   }
 }
 
-async function run(tab, mode, frameId, { tone } = {}) {
+async function run(tab, mode, frameId, { tone, inplace = false } = {}) {
   if (!tab?.id || !MODES.includes(mode)) return;
   try {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [frameId] },
       files: ["ui/icons.js", "ui/panel-styles.js", "ui/lookup-card.js",
-        "lib/diff.js", "lib/tones.js", "lib/words.js", "content.js"],
+        "lib/diff.js", "lib/tones.js", "lib/words.js", "lib/inplace.js", "content.js"],
     });
-    await chrome.tabs.sendMessage(tab.id, { type: "lingonest:run", mode, tone }, { frameId });
+    await chrome.tabs.sendMessage(tab.id, { type: "lingonest:run", mode, tone, inplace }, { frameId });
   } catch (e) {
     // chrome:// pages, the Web Store, PDF viewer, etc. do not allow scripts.
     console.warn("LingoNest cannot run on this page:", e.message);

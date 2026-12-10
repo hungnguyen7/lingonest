@@ -8,6 +8,8 @@ const COMMAND_LABELS = {
   translate: "Translate selection",
   correct: "Fix grammar of selection",
   lookup: "Look up selected word",
+  "translate-replace": "Translate and replace in place",
+  "correct-replace": "Fix grammar and replace in place",
 };
 
 const read = (k) => {

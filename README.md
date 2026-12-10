@@ -41,12 +41,13 @@ lingonest/
 - **Rewrite** in a preset tone: Formal, Casual, Friendly, Polite, Concise, Confident, Simple, Academic
 - **Dictionary lookup** for single words: IPA, meaning *in the context of the sentence*, up to 3 senses with bilingual examples, pronunciation (browser text-to-speech). Selecting one word and choosing Translate shows the dictionary card automatically
 - **Selection icon**: select text on any page and a small LingoNest button appears; one click opens the translation (or the dictionary card for a single word). Tabs at the top of the panel switch to Grammar or Rewrite on the same text. On by default; turn it off or hide it per site in Settings, or with the small × that appears when hovering the icon
+- **In-place translate / fix**: select text in any input or editor (Slack, Gmail, …) and press `Alt+Shift+R` to translate it or `Alt+Shift+F` to fix its grammar; the selection is replaced without opening the panel (`Ctrl+Z` undoes). If you keep typing while it works, nothing is overwritten and the result is offered to copy instead
 - **Retry** for a different wording
 - Replace the selection in place (inputs, textareas, Gmail/Slack-style editors)
 - DeepL-style **popup** (click the toolbar icon): type or paste text, `Ctrl+Enter` to run
 - **History** of the last 50 requests, stored only in the browser (can be turned off)
 - Streaming responses
-- Right-click menu (LingoNest → Translate / Look up / Fix grammar / Rewrite ▸ tone) and shortcuts: `Alt+Shift+T` translate, `Alt+Shift+G` fix grammar, `Alt+Shift+L` look up
+- Right-click menu (LingoNest → Translate / Look up / Fix grammar / Rewrite ▸ tone) and shortcuts: `Alt+Shift+T` translate (a single word opens the dictionary), `Alt+Shift+G` fix grammar, `Alt+Shift+R` translate & replace, `Alt+Shift+F` fix & replace. Chrome allows four default shortcuts; "Look up" can be given one at `chrome://extensions/shortcuts`
 
 Planned: glossary, vocabulary notebook, Firefox.
 

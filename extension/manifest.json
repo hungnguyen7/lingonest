@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LingoNest",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Translate (EN <-> VI) and fix English grammar with your own self-hosted LLM.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -60,10 +60,19 @@
       "description": "Fix grammar of the selected text"
     },
     "lookup": {
-      "suggested_key": {
-        "default": "Alt+Shift+L"
-      },
       "description": "Look up the selected word"
+    },
+    "translate-replace": {
+      "suggested_key": {
+        "default": "Alt+Shift+R"
+      },
+      "description": "Translate the selection and replace it in place"
+    },
+    "correct-replace": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Fix grammar of the selection and replace it in place"
     }
   }
 }

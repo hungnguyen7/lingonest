@@ -10,7 +10,9 @@
   let current = null; // { host, port }
 
   chrome.runtime.onMessage.addListener((msg) => {
-    if (msg?.type === "lingonest:run") start(msg.mode, msg.tone);
+    if (msg?.type !== "lingonest:run") return;
+    if (msg.inplace) startInplace(msg.mode);
+    else start(msg.mode, msg.tone);
   });
 
   // ---------- selection capture & replacement ----------
@@ -35,6 +37,8 @@
         text: field.value.slice(start, end),
         context: globalThis.LingoWords.extractSentence(field.value, start, end),
         rect: field.getBoundingClientRect(),
+        // What the same span holds now (to detect edits made while waiting).
+        current: () => (field.isConnected ? field.value.slice(start, end) : null),
         replace(t) {
           field.focus();
           field.setSelectionRange(start, end);
@@ -55,6 +59,7 @@
       text: sel.toString(),
       context: sentenceAround(range, el),
       rect: range.getBoundingClientRect(),
+      current: () => (range.startContainer.isConnected ? range.toString() : null),
       replace: el?.isContentEditable
         ? (t) => {
             const s = getSelection();
@@ -81,6 +86,124 @@
       return "";
     }
   }
+
+  // ---------- in-place translate / fix ----------
+
+  let toast = null;
+
+  function startInplace(mode) {
+    close();
+    closeToast();
+    const selection = captureSelection();
+    // Not an editable selection: nothing to replace, so show the panel instead.
+    if (!selection?.text.trim() || !selection.replace) return start(mode);
+
+    const original = selection.text;
+    showToast(selection.rect, "busy", mode === "correct" ? "Checking grammar…" : "Translating…");
+    let result = "";
+    const port = chrome.runtime.connect({ name: "lingonest" });
+    port.onMessage.addListener((ev) => {
+      if (ev.type === "delta") result += ev.text;
+      else if (ev.type === "error") {
+        port.disconnect();
+        showToast(selection.rect, "error", ev.message);
+      } else if (ev.type === "done") {
+        port.disconnect();
+        const o = globalThis.LingoInplace.inplaceOutcome({
+          mode, original, current: selection.current(), result,
+        });
+        if (o.action === "replace") {
+          selection.replace(o.text);
+          showToast(selection.rect, "ok", `${o.message} · Ctrl+Z to undo`);
+        } else if (o.action === "none") {
+          showToast(selection.rect, "ok", o.message);
+        } else if (o.action === "conflict") {
+          showToast(selection.rect, "warn", o.message, { copy: o.text });
+        } else {
+          showToast(selection.rect, "error", o.message);
+        }
+      }
+    });
+    port.postMessage({ mode, text: original });
+  }
+
+  function closeToast() {
+    toast?.remove();
+    toast = null;
+  }
+
+  // kind: busy | ok | warn | error. Busy stays until replaced; others fade out.
+  function showToast(rect, kind, message, { copy } = {}) {
+    closeToast();
+    const host = document.createElement("lingonest-toast");
+    const root = host.attachShadow({ mode: "closed" });
+    const icon = { busy: '<span class="spin"></span>', ok: svg("check", 14), warn: svg("alert", 14),
+      error: svg("alert", 14) }[kind];
+    root.innerHTML = `<style>${TOAST_CSS}</style>
+      <div class="t ${kind}" role="status">${icon}<span class="m"></span></div>`;
+    const box = root.querySelector(".t");
+    root.querySelector(".m").textContent = message;
+    if (copy) {
+      const b = document.createElement("button");
+      b.textContent = "Copy result";
+      b.addEventListener("mousedown", (e) => e.preventDefault());
+      b.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(copy);
+        b.textContent = "Copied";
+      });
+      box.appendChild(b);
+    }
+    if (kind !== "busy") {
+      const x = document.createElement("button");
+      x.className = "x";
+      x.setAttribute("aria-label", "Dismiss");
+      x.innerHTML = svg("close", 12);
+      x.addEventListener("click", closeToast);
+      box.appendChild(x);
+    }
+    document.documentElement.appendChild(host);
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    const w = box.offsetWidth, h = box.offsetHeight;
+    const left = Math.max(8, Math.min((rect?.left ?? vw - w) , vw - w - 8));
+    const below = (rect?.bottom ?? 8) + 6;
+    box.style.left = `${left}px`;
+    box.style.top = `${below + h > vh - 8 ? Math.max(8, (rect?.top ?? 8) - h - 6) : below}px`;
+    toast = host;
+    if (kind !== "busy") {
+      const ms = kind === "ok" ? 2500 : 8000;
+      setTimeout(() => { if (toast === host) closeToast(); }, ms);
+    }
+  }
+
+  const TOAST_CSS = `
+:host { all: initial; }
+.t {
+  --bg: #18181b; --fg: #fafafa; --muted: #a1a1aa;
+  position: fixed; z-index: 2147483647; display: flex; align-items: center; gap: 8px;
+  max-width: 420px; padding: 7px 8px 7px 12px; border-radius: 9px;
+  font: 500 13px/1.35 "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--fg); background: var(--bg); box-shadow: 0 8px 24px -8px rgba(0,0,0,.4);
+  animation: in .14s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes in { from { opacity: 0; transform: translateY(4px); } }
+.t.ok svg { color: #4ade80; } .t.warn svg { color: #fbbf24; } .t.error svg { color: #f87171; }
+.t.busy { padding-right: 12px; }
+svg { flex-shrink: 0; display: block; }
+.m { min-width: 0; }
+button {
+  font: inherit; font-size: 12px; cursor: pointer; border: 0; border-radius: 6px;
+  color: var(--fg); background: rgba(255,255,255,.12); padding: 4px 8px; white-space: nowrap;
+}
+button:hover { background: rgba(255,255,255,.2); }
+button.x { display: grid; place-items: center; padding: 3px; background: none; color: var(--muted); }
+button.x:hover { color: var(--fg); }
+.spin {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+  border: 2px solid rgba(255,255,255,.25); border-top-color: #2dd4bf; animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .t { animation: none; } .spin { animation-duration: 2s; } }
+`;
 
   // ---------- panel ----------
 
@@ -224,6 +347,7 @@
   function onKey(e) {
     if (e.key === "Escape") close();
   }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && toast) closeToast(); }, true);
 
   function buildPanel(tab, rect, session) {
     const host = document.createElement("lingonest-panel");
