@@ -8,6 +8,8 @@ Brave, backed by your own server: your text goes only to your server, never to a
 [extension zip](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip),
 and see [docs/setup.md](docs/setup.md) for the server, the model and the extension.
 
+<p align="center"><img src="docs/images/translate.png" alt="Translation panel opened on a selected paragraph" width="600"></p>
+
 ## Features
 
 | | What it does |
@@ -29,11 +31,17 @@ Results stream in as the model writes them.
 Select text on any page and a small LingoNest icon appears next to it. Click it to open the
 **panel**:
 
+<img src="docs/images/selection-icon.png" alt="The LingoNest icon next to selected text" width="600">
+
 - It opens on **Translate**; a single word opens the **dictionary card** instead.
 - The tabs at the top switch to **Grammar** or **Rewrite** on the same text.
 - Below the result: **Copy**, **Try again**, **Explain** (grammar), the tone picker
   (rewrite), and **Replace** when the text was selected in a text box.
 - Close it with ×, `Esc`, or a click anywhere outside it.
+
+| Fix grammar | Dictionary (a single word) |
+|---|---|
+| <img src="docs/images/grammar.png" alt="Grammar check with a word-by-word diff" width="420"> | <img src="docs/images/dictionary.png" alt="Dictionary card for a selected word" width="420"> |
 
 Don't want the icon on a site? Hover it and click its small ×, or list sites in Settings.
 It can also be turned off completely in Settings.
@@ -59,6 +67,9 @@ actually active; Chrome skips any combination another extension already uses.
 overwritten and the result is offered to copy instead. If an editor refuses the text, a
 **Copy result** button appears.
 
+<img src="docs/images/inplace-before.png" alt="A Vietnamese message selected in a text box" width="560"><br>
+<img src="docs/images/inplace-after.png" alt="The same text box after Ctrl+Shift+Y: the message is now English" width="560">
+
 ### Right-click menu
 
 Select text, right-click → **LingoNest** → Translate, Look up, Fix grammar, or
@@ -71,6 +82,8 @@ Click the LingoNest icon in the browser toolbar for a DeepL-style window: type o
 pick Translate, Fix grammar or Rewrite, and press `Ctrl+Enter`. The **History** button at
 the top opens the history; click an entry to see it again. What you type is kept while the browser is open.
 
+<img src="docs/images/popup.png" alt="The toolbar popup translating Vietnamese to English" width="380">
+
 ### Your own rewrite styles
 
 A style is a name plus a short description of how to write, for example **IT simple**:
@@ -80,6 +93,10 @@ A style is a name plus a short description of how to write, for example **IT sim
 2. Enter a name and the description (up to 300 characters), then **Save style**.
 3. The style appears under **My styles** in the popup and the panel, and in the right-click
    menu under Rewrite ▸.
+
+| Settings → Rewrite styles | Rewriting with the style |
+|---|---|
+| <img src="docs/images/settings-styles.png" alt="A saved style named IT simple in Settings" width="420"> | <img src="docs/images/rewrite-style.png" alt="The panel rewriting a message with the IT simple style" width="420"> |
 
 Edit or delete styles in Settings. They sync with your Chrome profile, up to 20 styles.
 Short, concrete descriptions work best ("short sentences, no emoji, keep technical terms").
