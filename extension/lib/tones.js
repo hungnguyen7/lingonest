@@ -1,4 +1,4 @@
-// Preset rewrite tones (must match the server's TONES). Classic script: shared by
+// Preset rewrite tones (must match TONE_PROMPTS in lib/prompts.js). Classic script: shared by
 // the background worker, the popup and the in-page panel via globalThis.
 (() => {
   const TONES = [

@@ -12,7 +12,7 @@
       <span data-icon="logo" data-icon-size="40"></span>
       <div>
         <h1>LingoNest</h1>
-        <p>Translate and fix English grammar with your own server.</p>
+        <p>Translate and fix English grammar, powered by Groq.</p>
       </div>
       <span class="spacer"></span>
       <span class="version" id="version"></span>
@@ -21,50 +21,18 @@
     <form id="form" novalidate>
       <section class="card">
         <div class="card-head">
-          <span class="card-icon" data-icon="server"></span>
-          <div><h2>Server connection</h2><p>Where your LingoNest server runs.</p></div>
-        </div>
-        <div class="field">
-          <label for="serverUrl">Server URL</label>
-          <input id="serverUrl" class="input" type="url" placeholder="https://lingonest.example.com" autocomplete="off" required>
-        </div>
-        <div class="field">
-          <label for="apiToken">API token</label>
-          <div class="input-wrap">
-            <input id="apiToken" class="input" type="password" autocomplete="off" spellcheck="false" required>
-            <button type="button" class="icon-btn reveal" id="revealToken" data-icon="eye" aria-label="Show token"></button>
-          </div>
-          <small>The <code>API_TOKEN</code> value from the server's <code>.env</code> file.</small>
+          <span class="card-icon" data-icon="shield"></span>
+          <div><h2>Groq API key</h2><p>LingoNest sends your text to Groq with this key.</p></div>
         </div>
         <div class="field">
           <label for="llmKey">Groq API key</label>
           <div class="input-wrap">
-            <input id="llmKey" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_…">
+            <input id="llmKey" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_…" required>
             <button type="button" class="icon-btn reveal" id="revealKey" data-icon="eye" aria-label="Show key"></button>
           </div>
-          <small>Your own key, free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. It is sent to your LingoNest server with each request and never stored there.</small>
+          <small>Free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. Stored only in this browser and sent only to api.groq.com.</small>
         </div>
         <div class="status" id="status" role="status" hidden></div>
-      </section>
-
-      <section class="card">
-        <details id="cfDetails">
-          <summary class="card-head">
-            <span class="card-icon" data-icon="shield"></span>
-            <div><h2>Cloudflare Access <span class="optional">Optional</span></h2>
-              <p>Only if the hostname is protected by a Cloudflare Access service token.</p></div>
-          </summary>
-          <div class="grid-2">
-            <div class="field">
-              <label for="cfClientId">Client ID</label>
-              <input id="cfClientId" class="input" autocomplete="off" spellcheck="false">
-            </div>
-            <div class="field">
-              <label for="cfClientSecret">Client secret</label>
-              <input id="cfClientSecret" class="input" type="password" autocomplete="off" spellcheck="false">
-            </div>
-          </div>
-        </details>
       </section>
 
       <section class="card">
@@ -148,7 +116,7 @@
       <div class="savebar">
         <span class="muted" id="saveNote"></span>
         <span class="spacer"></span>
-        <button type="submit" class="btn primary" id="save">Save &amp; test connection</button>
+        <button type="submit" class="btn primary" id="save">Save &amp; test key</button>
       </div>
     </form>
   </div>

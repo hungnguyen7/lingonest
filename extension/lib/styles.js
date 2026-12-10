@@ -5,7 +5,7 @@
   const LIMITS = { name: 40, instruction: 300, count: 20 };
   const PREFIX = "style:"; // storage key prefix, and picker value prefix
 
-  const chars = (s) => [...(s || "")].length; // code points, like the server's len()
+  const chars = (s) => [...(s || "")].length; // code points, like lib/prompts.js counts a style
 
   // Returns a message for the first problem, or null when the style can be saved.
   function validateStyle({ name, instruction }, existingCount, isNew) {

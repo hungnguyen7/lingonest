@@ -1,9 +1,5 @@
 export const DEFAULTS = {
-  serverUrl: "",
-  apiToken: "",
-  llmKey: "", // the user's own Groq key, sent as X-LLM-Key; kept in local storage, not synced
-  cfClientId: "",
-  cfClientSecret: "",
+  llmKey: "", // the user's Groq API key; kept in local storage, not synced
   historyEnabled: true,
   explainLang: "vi",
   selectionBubble: true,
@@ -12,40 +8,15 @@ export const DEFAULTS = {
 
 // Saved by the settings form's Save button. Preferences save on change instead,
 // so a stale form never overwrites them (e.g. a site hidden from the bubble).
-export const SERVER_KEYS = ["serverUrl", "apiToken", "llmKey", "cfClientId", "cfClientSecret"];
+export const KEY_FIELDS = ["llmKey"];
 
-export function normalizeServerUrl(raw) {
-  const url = new URL(raw.trim());
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new Error("Server URL must start with http:// or https://");
-  }
-  return (url.origin + url.pathname).replace(/\/+$/, "");
-}
+// Settings from the versions that talked to a LingoNest server, removed on update.
+export const OLD_KEYS = ["serverUrl", "apiToken", "cfClientId", "cfClientSecret"];
 
-export function originPattern(serverUrl) {
-  return new URL(serverUrl).origin + "/*";
-}
+// Covered by the <all_urls> host permission; Firefox lets users withdraw it.
+export const GROQ_ORIGIN = "https://api.groq.com/*";
 
-export function buildHeaders({ apiToken, llmKey, cfClientId, cfClientSecret }) {
-  const headers = {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${apiToken}`,
-  };
-  if (llmKey?.trim()) headers["X-LLM-Key"] = llmKey.trim();
-  if (cfClientId && cfClientSecret) {
-    headers["CF-Access-Client-Id"] = cfClientId;
-    headers["CF-Access-Client-Secret"] = cfClientSecret;
-  }
-  return headers;
-}
-
-// A 401 is either the server's API token or the user's Groq key: the detail says which.
-export function describeAuthFailure(detail) {
-  const d = String(detail ?? "");
-  if (d === "missing LLM API key") return "Enter your Groq API key in LingoNest settings.";
-  if (/LLM API key rejected/.test(d)) return "Groq rejected your API key. Check it in LingoNest settings.";
-  return "Invalid API token. Check LingoNest settings.";
-}
+export const flipLang = (lang) => (lang === "en" ? "vi" : "en");
 
 export async function loadSettings() {
   return { ...DEFAULTS, ...(await chrome.storage.local.get(Object.keys(DEFAULTS))) };

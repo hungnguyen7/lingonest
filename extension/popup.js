@@ -1,6 +1,5 @@
 import { HISTORY_KEY } from "./lib/history.js";
-import { loadSettings } from "./lib/settings.js";
-import { flipLang } from "./lib/request.js";
+import { flipLang, loadSettings } from "./lib/settings.js";
 
 const $ = (id) => document.getElementById(id);
 const { svg, hydrate } = globalThis.LingoIcons;
@@ -349,7 +348,7 @@ async function checkStatus() {
     if (info.max_input_chars) { state.maxChars = info.max_input_chars; updateCount(); }
   } else {
     dot.className = "dot err";
-    text.textContent = info?.message || "Server unreachable";
+    text.textContent = info?.message || "Groq unreachable";
     action.hidden = !info?.needsSetup;
   }
 }

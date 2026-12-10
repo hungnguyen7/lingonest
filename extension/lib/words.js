@@ -28,7 +28,7 @@
     return text.slice(s, e).replace(/\s+/g, " ").trim();
   }
 
-  // Panel title for a translation: "English → Vietnamese". Null when the server named no
+  // Panel title for a translation: "English → Vietnamese". Null when the request named no
   // target language (rewrite only reports its tone).
   const LANG = { en: "English", vi: "Vietnamese" };
   function directionTitle(target) {

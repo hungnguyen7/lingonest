@@ -1,6 +1,6 @@
-import { buildHeaders, describeAuthFailure, loadSettings, originPattern } from "./lib/settings.js";
-import { createSSEParser } from "./lib/sse.js";
-import { buildRequest } from "./lib/request.js";
+import { GROQ_ORIGIN, OLD_KEYS, loadSettings } from "./lib/settings.js";
+import { GROQ_BASE, MODEL, UNREACHABLE, authHeaders, chatBody, checkKey, createChatStreamParser, groqError } from "./lib/groq.js";
+import { LIMITS, RETRY_TEMPERATURE, TEMPERATURE, buildMessages, parseLookup, resolveTarget } from "./lib/prompts.js";
 import { HISTORY_KEY, addEntry, historyEntry } from "./lib/history.js";
 import "./lib/tones.js";
 import "./lib/styles.js";
@@ -12,6 +12,8 @@ const MODES = ["translate", "lookup", "correct", "rewrite"];
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await buildMenus();
   if (reason === "install") chrome.runtime.openOptionsPage();
+  // Server URL, token and Cloudflare fields from versions before 0.9; the Groq key stays.
+  if (reason === "update") await chrome.storage.local.remove(OLD_KEYS);
 });
 
 // Rebuild the menu when styles change, so the Rewrite submenu lists them.
@@ -70,30 +72,20 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
 });
 
-// 403 never comes from the LingoNest server itself.
-const BLOCKED = "Blocked before reaching the server (HTTP 403): a company proxy, or Cloudflare (check the Access service token).";
+const NO_KEY = { ok: false, needsSetup: true, message: "Enter your Groq API key in LingoNest settings." };
+const NO_PERMISSION = { ok: false, needsSetup: true, message: "LingoNest is not allowed to reach api.groq.com. Save the key in settings to allow it." };
 
 // Short connection status for the popup status bar and the options page.
 async function serverInfo() {
   const s = await loadSettings();
-  if (!s.serverUrl || !s.apiToken) return { ok: false, needsSetup: true, message: "Not set up yet" };
-  if (!(await chrome.permissions.contains({ origins: [originPattern(s.serverUrl)] }))) {
-    return { ok: false, needsSetup: true, message: "Permission to reach the server is missing" };
-  }
+  if (!s.llmKey.trim()) return NO_KEY;
+  if (!(await chrome.permissions.contains({ origins: [GROQ_ORIGIN] }))) return NO_PERMISSION;
   try {
-    const res = await fetch(`${s.serverUrl}/v1/info`, {
-      headers: buildHeaders(s), redirect: "manual", signal: AbortSignal.timeout(6000),
-    });
-    if (res.type === "opaqueredirect") return { ok: false, message: "Blocked by Cloudflare Access" };
-    if (res.status === 401) {
-      return { ok: false, needsSetup: true, message: describeAuthFailure(await errorDetail(res)) };
-    }
-    if (res.status === 403) return { ok: false, message: BLOCKED };
-    if (!res.ok) return { ok: false, message: `Server error (HTTP ${res.status})` };
-    return { ok: true, ...(await res.json()) };
-  } catch {
-    return { ok: false, message: "Server unreachable" };
+    if (!(await checkKey(s.llmKey.trim()))) return { ok: false, ...groqError(401) };
+  } catch (e) {
+    return { ok: false, message: e instanceof TypeError || e.name === "TimeoutError" ? UNREACHABLE : e.message };
   }
+  return { ok: true, model: MODEL, max_input_chars: LIMITS.input };
 }
 
 async function run(tab, mode, frameId, { tone, inplace = false } = {}) {
@@ -111,7 +103,7 @@ async function run(tab, mode, frameId, { tone, inplace = false } = {}) {
   }
 }
 
-// The content script opens a port per request; we stream server events back.
+// The content script opens a port per request; we stream Groq's answer back.
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== "lingonest") return;
   const ctrl = new AbortController();
@@ -119,69 +111,105 @@ chrome.runtime.onConnect.addListener((port) => {
   port.onMessage.addListener((msg) => stream(port, msg, ctrl.signal));
 });
 
-// msg: { mode, text, target?, retry?, corrected?, lang? }
+// What the panel asked for, as chat messages plus the events to send before the text.
+function prepare(msg, s) {
+  const text = String(msg.text ?? "");
+  if (!text.trim()) throw new Error("Select some text first.");
+  if (msg.mode === "lookup") {
+    const word = text.trim();
+    if (word.length > LIMITS.word) throw new Error(`Select at most ${LIMITS.word} characters to look up a word.`);
+    const target = resolveTarget(word, msg.target || "auto");
+    return { target, messages: buildMessages("lookup", word, { target, context: msg.context }) };
+  }
+  if (text.length > LIMITS.input) {
+    throw new Error(`The selected text is too long (${text.length.toLocaleString()} characters, at most ${LIMITS.input.toLocaleString()}).`);
+  }
+  switch (msg.mode) {
+    case "translate": {
+      const target = resolveTarget(text, msg.target || "auto");
+      return { meta: { target }, target, messages: buildMessages("translate", text, { target }) };
+    }
+    case "correct":
+      return { messages: buildMessages("correct", text) };
+    case "explain":
+      return { messages: buildMessages("explain", text, { target: msg.lang || s.explainLang, corrected: msg.corrected }) };
+    case "rewrite": {
+      const style = String(msg.style ?? "").trim();
+      if ([...style].length > LIMITS.style) throw new Error(`A style can be at most ${LIMITS.style} characters.`);
+      const tone = msg.tone || "formal";
+      return { meta: style ? null : { tone }, messages: buildMessages("rewrite", text, { tone, style: style || undefined }) };
+    }
+    default:
+      throw new Error(`unknown mode: ${msg.mode}`);
+  }
+}
+
+function askGroq(key, body, signal) {
+  return fetch(`${GROQ_BASE}/chat/completions`, {
+    method: "POST", headers: authHeaders(key), body: JSON.stringify(body), signal,
+  });
+}
+
+const failure = (status) => ({ type: "error", ...groqError(status) });
+
+// msg: { mode, text, target?, retry?, corrected?, lang?, tone?, style?, context? }
 async function stream(port, msg, signal) {
   const send = (m) => { try { port.postMessage(m); } catch { /* panel closed */ } };
   const s = await loadSettings();
-  if (!s.serverUrl || !s.apiToken) {
-    return send({ type: "error", message: "LingoNest is not set up yet.", needsSetup: true });
-  }
-  if (!(await chrome.permissions.contains({ origins: [originPattern(s.serverUrl)] }))) {
-    return send({ type: "error", message: "Permission to reach the server is missing.", needsSetup: true });
-  }
+  const key = s.llmKey.trim();
+  if (!key) return send({ type: "error", ...NO_KEY });
+  if (!(await chrome.permissions.contains({ origins: [GROQ_ORIGIN] }))) return send({ type: "error", ...NO_PERMISSION });
 
-  let path, body;
+  let req;
   try {
-    ({ path, body } = buildRequest({ ...msg, lang: msg.lang || s.explainLang }));
+    req = prepare(msg, s);
   } catch (e) {
     return send({ type: "error", message: e.message });
   }
-  let res;
-  try {
-    res = await fetch(`${s.serverUrl}${path}`, {
-      method: "POST",
-      headers: buildHeaders(s),
-      body: JSON.stringify(body),
-      redirect: "manual",
-      signal,
-    });
-  } catch (e) {
-    if (!signal.aborted) send({ type: "error", message: `Cannot reach the server: ${e.message}` });
-    return;
-  }
+  const temperature = msg.retry ? RETRY_TEMPERATURE : TEMPERATURE;
+  const unreachable = () => { if (!signal.aborted) send({ type: "error", message: UNREACHABLE }); };
+
   if (msg.mode === "lookup") {
-    if (!res.ok) return send({ type: "error", message: await describeFailure(res), needsSetup: res.status === 401 });
-    let data;
-    try {
-      data = await res.json();
-    } catch {
-      return send({ type: "error", message: "The server returned an invalid dictionary entry." });
+    let data, problem;
+    for (let attempt = 0; attempt < 2 && !data; attempt++) { // broken JSON now and then: retry once
+      let res;
+      try {
+        res = await askGroq(key, chatBody(req.messages, { temperature, json: true, stream: false }), signal);
+      } catch {
+        return unreachable();
+      }
+      // Groq checks json_object output itself and answers 400 when it is not valid JSON.
+      if (!res.ok && res.status !== 400) return send(failure(res.status));
+      try {
+        data = { ...parseLookup((await res.json()).choices?.[0]?.message?.content ?? ""), lang: req.target };
+      } catch (e) {
+        problem = e;
+      }
     }
+    if (!data) return send({ type: "error", message: `Groq returned an invalid dictionary entry (${problem?.message}). Try again.` });
     send({ type: "lookup", data });
     send({ type: "done" });
     if (s.historyEnabled) {
-      const first = data.senses?.[0];
-      saveHistory({ mode: "lookup", text: msg.text, result: data.in_context || first?.meaning || "",
-        data, at: Date.now() });
+      const first = data.senses[0];
+      saveHistory({ mode: "lookup", text: msg.text, result: data.in_context || first?.meaning || "", data, at: Date.now() });
     }
     return;
   }
-  if (!res.ok || !res.headers.get("content-type")?.startsWith("text/event-stream")) {
-    return send({ type: "error", message: await describeFailure(res), needsSetup: res.status === 401 });
-  }
 
-  let result = "", target;
-  const feed = createSSEParser((ev) => {
-    if (ev.type === "meta") target = ev.target;
-    if (ev.type === "delta") result += ev.text;
-    if (ev.type === "error" && /LLM API key rejected/.test(ev.message)) {
-      ev = { ...ev, message: describeAuthFailure(ev.message), needsSetup: true };
-    }
-    if (ev.type === "done" && s.historyEnabled && msg.mode !== "explain") {
-      saveHistory(historyEntry(msg, result, target));
-    }
-    send(ev);
-  });
+  let res;
+  try {
+    res = await askGroq(key, chatBody(req.messages, { temperature }), signal);
+  } catch {
+    return unreachable();
+  }
+  if (!res.ok) return send(failure(res.status));
+  if (req.meta) send({ type: "meta", ...req.meta });
+
+  let result = "", finished = false;
+  const feed = createChatStreamParser((text) => {
+    result += text;
+    send({ type: "delta", text });
+  }, () => { finished = true; });
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   try {
     for (;;) {
@@ -190,33 +218,15 @@ async function stream(port, msg, signal) {
       feed(value);
     }
   } catch (e) {
-    if (!signal.aborted) send({ type: "error", message: `Connection lost: ${e.message}` });
+    if (signal.aborted) return;
+    return send({ type: "error", message: e instanceof TypeError ? `Connection to Groq lost: ${e.message}` : e.message });
   }
+  if (!finished && !signal.aborted) return send({ type: "error", message: "Groq's answer was cut off. Try again." });
+  if (s.historyEnabled && msg.mode !== "explain") saveHistory(historyEntry(msg, result, req.target));
+  send({ type: "done" });
 }
 
 async function saveHistory(entry) {
   const { [HISTORY_KEY]: list = [] } = await chrome.storage.local.get(HISTORY_KEY);
   await chrome.storage.local.set({ [HISTORY_KEY]: addEntry(list, entry) });
-}
-
-async function errorDetail(res) {
-  try { return (await res.json())?.detail; } catch { return undefined; }
-}
-
-async function describeFailure(res) {
-  if (res.type === "opaqueredirect") {
-    return "The server redirected the request. Cloudflare Access is probably on: set the service token in LingoNest settings.";
-  }
-  switch (res.status) {
-    case 401: return describeAuthFailure(await errorDetail(res));
-    case 403: return BLOCKED;
-    case 413: return "The selected text is too long.";
-    case 502: case 503: case 504: case 524:
-      return `The server or model is unavailable (HTTP ${res.status}).`;
-  }
-  try {
-    const data = await res.json();
-    if (data?.detail) return `Server error: ${JSON.stringify(data.detail)}`;
-  } catch { /* not JSON */ }
-  return `Unexpected response from the server (HTTP ${res.status}).`;
 }

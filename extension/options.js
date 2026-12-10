@@ -1,4 +1,4 @@
-import { DEFAULTS, SERVER_KEYS, loadSettings, normalizeServerUrl, originPattern } from "./lib/settings.js";
+import { DEFAULTS, GROQ_ORIGIN, KEY_FIELDS, loadSettings } from "./lib/settings.js";
 import { HISTORY_KEY } from "./lib/history.js";
 
 const { svg, hydrate } = globalThis.LingoIcons;
@@ -41,7 +41,6 @@ $("selectionBubble").addEventListener("change", syncBlocklistRow);
 loadSettings().then((s) => {
   for (const k of fields) write(k, s[k]);
   syncBlocklistRow();
-  if (s.cfClientId) $("cfDetails").open = true;
 });
 
 chrome.commands.getAll().then((commands) => {
@@ -79,7 +78,6 @@ function revealToggle(buttonId, inputId, noun) {
     $(buttonId).setAttribute("aria-label", `${show ? "Hide" : "Show"} ${noun}`);
   });
 }
-revealToggle("revealToken", "apiToken", "token");
 revealToggle("revealKey", "llmKey", "key");
 
 $("editShortcuts").addEventListener("click", () => {
@@ -97,8 +95,8 @@ $("clearHistory").addEventListener("click", async () => {
   $("saveNote").textContent = "History cleared.";
 });
 
-// Preferences save immediately; server fields save with the button.
-const PREFERENCE_KEYS = fields.filter((k) => !SERVER_KEYS.includes(k));
+// Preferences save immediately; the key saves with the button.
+const PREFERENCE_KEYS = fields.filter((k) => !KEY_FIELDS.includes(k));
 
 // Keep preferences in sync with changes made elsewhere (popup, the bubble's
 // "Don't show on this site"), unless the user is editing that field right now.
@@ -119,40 +117,27 @@ for (const k of PREFERENCE_KEYS) {
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const s = Object.fromEntries(SERVER_KEYS.map((k) => [k, read(k)]));
-  if (!s.serverUrl || !s.apiToken) {
-    return showStatus("err", "alert", "Enter the server URL and the API token.");
-  }
-  try {
-    s.serverUrl = normalizeServerUrl(s.serverUrl);
-  } catch (err) {
-    return showStatus("err", "alert", escapeHtml(err.message));
-  }
+  const llmKey = read("llmKey");
+  if (!llmKey) return showStatus("err", "alert", "Enter your Groq API key.");
 
   // Must be called directly in the submit handler (user gesture), before other awaits.
-  const granted = await chrome.permissions.request({ origins: [originPattern(s.serverUrl)] });
+  // Chrome grants it at install; Firefox lets users withdraw it.
+  const granted = await chrome.permissions.request({ origins: [GROQ_ORIGIN] });
   if (!granted) {
-    return showStatus("err", "alert", "Permission denied: LingoNest needs access to the server URL.");
+    return showStatus("err", "alert", "Permission denied: LingoNest needs access to api.groq.com.");
   }
 
-  await chrome.storage.local.set(s);
-  write("serverUrl", s.serverUrl);
+  await chrome.storage.local.set({ llmKey });
   $("save").disabled = true;
-  showStatus("busy", "server", "Saved. Testing connection…");
+  showStatus("busy", "server", "Saved. Testing the key…");
 
   const info = await chrome.runtime.sendMessage({ type: "lingonest:info" });
   $("save").disabled = false;
-  if (info?.ok && info.llm_key_required && !s.llmKey.trim()) {
-    showStatus("err", "alert", "<b>Saved, but this server needs your Groq API key.</b> Enter it above and save again.");
-  } else if (info?.ok && info.llm_key_ok === false) {
-    showStatus("err", "alert", "<b>Saved, but Groq rejected this key.</b> Check the Groq API key.");
-  } else if (info?.ok) {
-    showStatus("ok", "check",
-      `<b>Connected.</b> Model <b>${escapeHtml(info.model)}</b> · server v${escapeHtml(info.version)}`
-      + (info.llm_key_ok ? " · Groq key OK" : "")
+  if (info?.ok) {
+    showStatus("ok", "check", `<b>Connected.</b> Model <b>${escapeHtml(info.model)}</b> · Groq key OK`
       + ` · up to ${Number(info.max_input_chars).toLocaleString()} characters`);
   } else {
-    showStatus("err", "alert", `<b>Saved, but the connection failed.</b> ${escapeHtml(info?.message || "Unknown error")}`);
+    showStatus("err", "alert", `<b>Saved, but the test failed.</b> ${escapeHtml(info?.message || "Unknown error")}`);
   }
 });
 
@@ -238,7 +223,7 @@ $("styleNew").addEventListener("click", () => openEditor());
 $("styleCancel").addEventListener("click", closeEditor);
 $("styleSave").addEventListener("click", saveStyle);
 $("styleInstruction").addEventListener("input", updateCount);
-// Enter in the name field saves the style instead of submitting the server form.
+// Enter in the name field saves the style instead of submitting the key form.
 $("styleName").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); saveStyle(); }
 });
