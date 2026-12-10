@@ -8,7 +8,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, field_validator
 
 from .config import Settings, load_settings
-from .llm import LLMClient, LLMError
+from .llm import LLMClient, LLMError, LLMKeyError
 from .lookup import parse_lookup
 from .prompts import LANGUAGES, TONES, build_messages, resolve_target
 
@@ -18,6 +18,7 @@ MAX_CONTEXT_CHARS = 1000
 MAX_STYLE_CHARS = 300
 DEFAULT_TEMPERATURE = 0.2
 RETRY_TEMPERATURE = 0.7  # retries ask for a different wording
+KEY_REJECTED = "LLM API key rejected by the model provider"
 
 
 class TextRequest(BaseModel):
@@ -97,15 +98,30 @@ def create_app(settings: Settings, llm) -> FastAPI:
         ):
             raise HTTPException(401, "invalid or missing token")
 
+    def sent_key(request: Request) -> str | None:
+        return request.headers.get("x-llm-key", "").strip() or None
+
+    def llm_key(request: Request) -> str | None:
+        """The caller's own LLM key, required when LLM_KEY_FROM_CLIENT is on."""
+        if not settings.llm_key_from_client:
+            return None
+        key = sent_key(request)
+        if not key:
+            raise HTTPException(401, "missing LLM API key")
+        return key
+
     def check_length(text: str):
         if len(text) > settings.max_input_chars:
             raise HTTPException(413, f"text exceeds {settings.max_input_chars} characters")
 
-    async def respond(messages, req: TextRequest, meta: dict):
+    async def respond(messages, req: TextRequest, meta: dict, key: str | None):
         temperature = RETRY_TEMPERATURE if req.retry else DEFAULT_TEMPERATURE
         if not req.stream:
             try:
-                result = "".join([c async for c in llm.stream(messages, temperature)])
+                result = "".join([c async for c in llm.stream(messages, temperature,
+                                                              api_key=key)])
+            except LLMKeyError:
+                raise HTTPException(401, KEY_REJECTED)
             except LLMError as e:
                 raise HTTPException(502, str(e))
             return {"result": result.strip(), **meta}
@@ -116,8 +132,11 @@ def create_app(settings: Settings, llm) -> FastAPI:
             if meta:
                 yield ev({"type": "meta", **meta})
             try:
-                async for chunk in llm.stream(messages, temperature):
+                async for chunk in llm.stream(messages, temperature, api_key=key):
                     yield ev({"type": "delta", "text": chunk})
+            except LLMKeyError:
+                yield ev({"type": "error", "message": KEY_REJECTED})
+                return
             except LLMError as e:
                 yield ev({"type": "error", "message": str(e)})
                 return
@@ -134,8 +153,8 @@ def create_app(settings: Settings, llm) -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/v1/info", dependencies=[Depends(require_token)])
-    def info():
-        return {
+    async def info(request: Request):
+        data = {
             "name": "lingonest",
             "version": VERSION,
             "model": llm.model,
@@ -144,38 +163,46 @@ def create_app(settings: Settings, llm) -> FastAPI:
             "languages": list(LANGUAGES),
             "max_input_chars": settings.max_input_chars,
             "max_style_chars": MAX_STYLE_CHARS,
+            "llm_key_required": settings.llm_key_from_client,
         }
+        key = sent_key(request)
+        if settings.llm_key_from_client and key:
+            try:
+                data["llm_key_ok"] = await llm.check_key(key)
+            except LLMError as e:
+                raise HTTPException(502, str(e))
+        return data
 
     @app.post("/v1/translate", dependencies=[Depends(require_token)])
-    async def translate(req: TranslateRequest):
+    async def translate(req: TranslateRequest, key: str | None = Depends(llm_key)):
         check_length(req.text)
         target = resolve_target(req.text, req.target)
         messages = build_messages("translate", req.text, target, settings.llm_no_think)
-        return await respond(messages, req, {"target": target})
+        return await respond(messages, req, {"target": target}, key)
 
     @app.post("/v1/correct", dependencies=[Depends(require_token)])
-    async def correct(req: CorrectRequest):
+    async def correct(req: CorrectRequest, key: str | None = Depends(llm_key)):
         check_length(req.text)
         messages = build_messages("correct", req.text, None, settings.llm_no_think)
-        return await respond(messages, req, {})
+        return await respond(messages, req, {}, key)
 
     @app.post("/v1/explain", dependencies=[Depends(require_token)])
-    async def explain(req: ExplainRequest):
+    async def explain(req: ExplainRequest, key: str | None = Depends(llm_key)):
         check_length(req.text)
         check_length(req.corrected)
         messages = build_messages("explain", req.text, req.lang, settings.llm_no_think,
                                   corrected=req.corrected)
-        return await respond(messages, req, {})
+        return await respond(messages, req, {}, key)
 
     @app.post("/v1/rewrite", dependencies=[Depends(require_token)])
-    async def rewrite(req: RewriteRequest):
+    async def rewrite(req: RewriteRequest, key: str | None = Depends(llm_key)):
         check_length(req.text)
         messages = build_messages("rewrite", req.text, None, settings.llm_no_think,
                                   tone=req.tone, style=req.style)
-        return await respond(messages, req, {} if req.style else {"tone": req.tone})
+        return await respond(messages, req, {} if req.style else {"tone": req.tone}, key)
 
     @app.post("/v1/lookup", dependencies=[Depends(require_token)])
-    async def lookup(req: LookupRequest):
+    async def lookup(req: LookupRequest, key: str | None = Depends(llm_key)):
         target = resolve_target(req.word, req.target)
         context = req.context.strip()[:MAX_CONTEXT_CHARS]
         messages = build_messages("lookup", req.word, target, settings.llm_no_think,
@@ -184,8 +211,10 @@ def create_app(settings: Settings, llm) -> FastAPI:
         for _ in range(2):  # small models occasionally emit broken JSON: retry once
             try:
                 raw = "".join([c async for c in llm.stream(messages, DEFAULT_TEMPERATURE,
-                                                            json_mode=True)])
+                                                            json_mode=True, api_key=key)])
                 return {**parse_lookup(raw), "lang": target}
+            except LLMKeyError:
+                raise HTTPException(401, KEY_REJECTED)
             except LLMError as e:
                 raise HTTPException(502, str(e))
             except ValueError as e:

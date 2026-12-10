@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings, load_settings
-from app.llm import LLMError
+from app.llm import LLMError, LLMKeyError
 from app.main import create_app
 
 TOKEN = "secret"
@@ -20,14 +20,21 @@ class FakeLLM:
         self.calls = []
         self.temperatures = []
 
-    async def stream(self, messages, temperature=0.2, json_mode=False):
+    async def stream(self, messages, temperature=0.2, json_mode=False, api_key=None):
         self.calls.append(messages)
+        self.api_keys = getattr(self, "api_keys", []) + [api_key]
+        if getattr(self, "reject_key", False):
+            raise LLMKeyError("the model provider rejected the API key")
         self.temperatures.append(temperature)
         self.json_modes = getattr(self, "json_modes", []) + [json_mode]
         if self.fail:
             raise LLMError("backend down")
         for c in self.chunks:
             yield c
+
+    async def check_key(self, api_key):
+        self.checked = getattr(self, "checked", []) + [api_key]
+        return api_key == "good"
 
 
 def make(llm=None, **overrides):
@@ -290,3 +297,83 @@ def test_rewrite_without_style_uses_tone():
 def test_info_reports_max_style_chars():
     client, _ = make()
     assert client.get("/v1/info", headers=AUTH).json()["max_style_chars"] == 300
+
+
+KEYED = {**AUTH, "X-LLM-Key": "gsk_user"}
+
+
+def test_missing_llm_key_is_401():
+    client, llm = make(llm_key_from_client=True)
+    for headers in (AUTH, {**AUTH, "X-LLM-Key": "  "}):
+        r = client.post("/v1/translate", json={"text": "hi", "stream": False}, headers=headers)
+        assert r.status_code == 401
+        assert r.json()["detail"] == "missing LLM API key"
+    assert llm.calls == []
+
+
+def test_llm_key_is_forwarded():
+    client, llm = make(llm_key_from_client=True)
+    for path, body in (("/v1/translate", {"text": "hi"}), ("/v1/correct", {"text": "hi"}),
+                       ("/v1/rewrite", {"text": "hi"}),
+                       ("/v1/explain", {"text": "a", "corrected": "b"})):
+        assert client.post(path, json={**body, "stream": False}, headers=KEYED).status_code == 200
+    assert llm.api_keys == ["gsk_user"] * 4
+
+
+def test_lookup_forwards_llm_key():
+    llm = FakeLLM(chunks=('{"word":"hi","ipa":"","in_context":"chào","senses":[{"pos":"interjection","meaning":"chào","definition":"lời chào","example":"hi","example_translation":"chào"}]}',))
+    client, llm = make(llm, llm_key_from_client=True)
+    r = client.post("/v1/lookup", json={"word": "hi"}, headers=KEYED)
+    assert r.status_code == 200
+    assert llm.api_keys == ["gsk_user"]
+
+
+def test_no_key_needed_when_not_required():
+    client, llm = make()
+    r = client.post("/v1/translate", json={"text": "hi", "stream": False}, headers=AUTH)
+    assert r.status_code == 200
+    assert llm.api_keys == [None]
+
+
+def test_rejected_key_non_stream_is_401():
+    llm = FakeLLM()
+    llm.reject_key = True
+    client, _ = make(llm, llm_key_from_client=True)
+    r = client.post("/v1/translate", json={"text": "hi", "stream": False}, headers=KEYED)
+    assert r.status_code == 401
+    assert r.json()["detail"] == "LLM API key rejected by the model provider"
+
+
+def test_rejected_key_stream_error_event():
+    llm = FakeLLM()
+    llm.reject_key = True
+    client, _ = make(llm, llm_key_from_client=True)
+    r = client.post("/v1/translate", json={"text": "hi"}, headers=KEYED)
+    assert events(r)[-1] == {"type": "error",
+                             "message": "LLM API key rejected by the model provider"}
+
+
+def test_info_reports_key_required_without_check():
+    client, llm = make(llm_key_from_client=True)
+    info = client.get("/v1/info", headers=AUTH).json()
+    assert info["llm_key_required"] is True
+    assert "llm_key_ok" not in info
+    assert getattr(llm, "checked", []) == []
+
+
+def test_info_checks_sent_key():
+    client, llm = make(llm_key_from_client=True)
+    assert client.get("/v1/info", headers={**AUTH, "X-LLM-Key": "good"}).json()["llm_key_ok"] is True
+    assert client.get("/v1/info", headers={**AUTH, "X-LLM-Key": "bad"}).json()["llm_key_ok"] is False
+
+
+def test_info_without_key_mode():
+    client, _ = make()
+    info = client.get("/v1/info", headers={**AUTH, "X-LLM-Key": "good"}).json()
+    assert info["llm_key_required"] is False
+    assert "llm_key_ok" not in info
+
+
+def test_load_settings_reads_key_from_client():
+    assert load_settings({"API_TOKEN": "t"}).llm_key_from_client is False
+    assert load_settings({"API_TOKEN": "t", "LLM_KEY_FROM_CLIENT": "true"}).llm_key_from_client is True
