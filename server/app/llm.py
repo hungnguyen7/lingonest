@@ -64,6 +64,22 @@ class LLMError(Exception):
     """The LLM backend failed or could not be reached."""
 
 
+class LLMKeyError(LLMError):
+    """The LLM provider rejected the API key."""
+
+
+KEY_REJECTED = "the model provider rejected the API key"
+RATE_LIMITED = "the model provider's rate limit was reached; try again later"
+
+
+def _status_error(status: int, detail: str) -> LLMError:
+    if status in (401, 403):
+        return LLMKeyError(KEY_REJECTED)  # never echo the body: it may quote the key
+    if status == 429:
+        return LLMError(RATE_LIMITED)
+    return LLMError(f"LLM backend returned {status}: {detail}")
+
+
 class LLMClient:
     def __init__(self, base_url: str, model: str, api_key: str = "",
                  timeout: float = 120.0, transport=None):
@@ -76,18 +92,35 @@ class LLMClient:
             transport=transport,
         )
 
+    @staticmethod
+    def _auth(api_key: str | None) -> dict:
+        return {"Authorization": f"Bearer {api_key}"} if api_key else {}
+
+    async def check_key(self, api_key: str) -> bool:
+        """True if the provider accepts api_key, False if it rejects it."""
+        try:
+            r = await self._client.get("models", headers=self._auth(api_key))
+        except httpx.HTTPError as e:
+            raise LLMError(f"LLM backend unreachable: {e}") from e
+        if r.status_code in (401, 403):
+            return False
+        if r.status_code != 200:
+            raise _status_error(r.status_code, r.text[:200])
+        return True
+
     async def stream(self, messages: list[dict], temperature: float = 0.2,
-                     json_mode: bool = False):
+                     json_mode: bool = False, api_key: str | None = None):
         body = {"model": self.model, "messages": messages,
                 "stream": True, "temperature": temperature}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         think = ThinkFilter()
         try:
-            async with self._client.stream("POST", "chat/completions", json=body) as r:
+            async with self._client.stream("POST", "chat/completions", json=body,
+                                           headers=self._auth(api_key)) as r:
                 if r.status_code != 200:
                     detail = (await r.aread()).decode(errors="replace")[:200]
-                    raise LLMError(f"LLM backend returned {r.status_code}: {detail}")
+                    raise _status_error(r.status_code, detail)
                 async for line in r.aiter_lines():
                     if not line.startswith("data:"):
                         continue
