@@ -80,9 +80,18 @@ curl -s http://127.0.0.1:8080/v1/correct -H "Authorization: Bearer $TOKEN" \
 
 ### Using a model elsewhere
 
-To use a model on another machine or a cloud API, point `LLM_BASE_URL` at it (and set
-`LLM_API_KEY` if needed); the bundled `ollama` service can then be removed from
-`docker-compose.yml`.
+To use a model on another machine or a cloud API, point `LLM_BASE_URL` at it, set
+`LLM_API_KEY`, and delete the `COMPOSE_PROFILES=ollama` line from `.env`. Compose then
+runs only LingoNest: no Ollama container, no model download, about 100 MB of RAM. This
+fits a small VPS. For example, Groq's free tier:
+
+```bash
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_MODEL=openai/gpt-oss-120b
+LLM_API_KEY=gsk_...          # from console.groq.com
+```
+
+Free tiers have daily limits and may use what you send, so check the provider's terms.
 
 ## Choosing a model
 
