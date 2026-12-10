@@ -82,8 +82,15 @@ function revealToggle(buttonId, inputId, noun) {
 revealToggle("revealToken", "apiToken", "token");
 revealToggle("revealKey", "llmKey", "key");
 
-$("editShortcuts").addEventListener("click", () =>
-  chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
+$("editShortcuts").addEventListener("click", () => {
+  // Firefox 137+ has its own page for this; extensions cannot open about:addons themselves.
+  if (chrome.commands.openShortcutSettings) return chrome.commands.openShortcutSettings();
+  if (/Firefox\//.test(navigator.userAgent)) {
+    $("saveNote").textContent = "Open about:addons → ⚙ → Manage Extension Shortcuts.";
+    return;
+  }
+  chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+});
 
 $("clearHistory").addEventListener("click", async () => {
   await chrome.storage.local.remove(HISTORY_KEY);

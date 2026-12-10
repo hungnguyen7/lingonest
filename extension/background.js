@@ -70,6 +70,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
 });
 
+// 403 never comes from the LingoNest server itself.
+const BLOCKED = "Blocked before reaching the server (HTTP 403): a company proxy, or Cloudflare (check the Access service token).";
+
 // Short connection status for the popup status bar and the options page.
 async function serverInfo() {
   const s = await loadSettings();
@@ -85,6 +88,7 @@ async function serverInfo() {
     if (res.status === 401) {
       return { ok: false, needsSetup: true, message: describeAuthFailure(await errorDetail(res)) };
     }
+    if (res.status === 403) return { ok: false, message: BLOCKED };
     if (!res.ok) return { ok: false, message: `Server error (HTTP ${res.status})` };
     return { ok: true, ...(await res.json()) };
   } catch {
@@ -205,7 +209,7 @@ async function describeFailure(res) {
   }
   switch (res.status) {
     case 401: return describeAuthFailure(await errorDetail(res));
-    case 403: return "Forbidden. Check the Cloudflare Access service token.";
+    case 403: return BLOCKED;
     case 413: return "The selected text is too long.";
     case 502: case 503: case 504: case 524:
       return `The server or model is unavailable (HTTP ${res.status}).`;

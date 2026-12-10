@@ -1,13 +1,15 @@
 # LingoNest
 
 Translate English ↔ Vietnamese, fix English grammar and rewrite text on any web page, with a
-language model you host yourself. A DeepL-style browser extension for Chrome, Edge and
-Brave, backed by your own server: your text goes only to your server, never to a third party.
+language model you host yourself. A DeepL-style browser extension for Chrome, Edge,
+Brave and Firefox, backed by your own server: your text goes only to your server, never to a third party.
 
 **Installing:** download the latest
 [extension zip](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-extension.zip),
 unzip it into a folder you keep and load that folder with **Load unpacked** in
 `chrome://extensions`: step by step in [Installing the extension](docs/setup.md#from-a-release).
+Firefox: download the [Firefox package](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-firefox.xpi)
+and drag it onto a Firefox window ([details](docs/setup.md#firefox)).
 See [docs/setup.md](docs/setup.md) for the server and the model, or
 [docs/local-setup.md](docs/local-setup.md) to run the server on your own computer.
 

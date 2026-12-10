@@ -168,7 +168,7 @@ extension's Settings.
 
 ## Extension
 
-Chrome, Edge or Brave (Chrome 116 or later). Install it from a release zip (no git needed,
+Chrome, Edge or Brave (Chrome 116 or later); Firefox: see [Firefox](#firefox). Install it from a release zip (no git needed,
 e.g. on a work computer), or from a clone of the repository.
 
 ### From a release
@@ -239,6 +239,30 @@ Click **Save & test connection**. It shows the model name when the connection wo
 Clone the repository, then follow steps 2 to 4 above and select the `extension/` folder of
 the clone in **Load unpacked**.
 
+### Firefox
+
+Firefox 128 or later (desktop). The release has `lingonest-firefox.xpi`, signed by Mozilla
+(not listed on addons.mozilla.org):
+
+1. Download
+   [lingonest-firefox.xpi](https://github.com/hungnguyen7/lingonest/releases/latest/download/lingonest-firefox.xpi)
+   (always the latest release). Firefox saves it like any download.
+2. Drag the downloaded file onto a Firefox window, or open `about:addons` → ⚙ →
+   **Install Add-on From File…** and choose it. Firefox lists the permissions (access to
+   all sites, and that the text you select is sent off your computer): click **Add**.
+3. Fill in Settings as in step 3 above (toolbar icon → ⚙, or `about:addons` → LingoNest →
+   **Preferences**), then refresh the tabs that were already open.
+
+Firefox checks for new versions itself and updates LingoNest, like any other add-on: no
+need to download the new release. Settings are kept.
+
+Shortcuts: Firefox keeps a default only if it is free. Check or change them at
+`about:addons` → ⚙ → **Manage Extension Shortcuts**.
+
+To try an unsigned build (e.g. from a clone): `cd extension && npm run pack`, then in
+`about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** select
+`dist/firefox/manifest.json`. It stays only until Firefox restarts.
+
 **Shortcuts.** Chrome assigns the default shortcuts only when the extension is first
 installed, and skips any combination another extension already uses. Check them, or set
 your own, at `chrome://extensions/shortcuts` (Settings → **Change shortcuts**).
@@ -282,10 +306,23 @@ you choose an action.
 
 The **Release** workflow (`.github/workflows/release.yml`) runs the server and extension
 tests, refuses a tag that does not match the manifest version, builds the zip and publishes a
-GitHub Release with `lingonest-extension-0.7.0.zip` and `lingonest-extension.zip`.
+GitHub Release with `lingonest-extension-0.7.0.zip` and `lingonest-extension.zip`. It also
+has Mozilla sign the Firefox package and attaches `lingonest-firefox-0.7.0.xpi`,
+`lingonest-firefox.xpi` and `updates.json` (what installed copies check for updates).
 
-To build the zip locally: `cd extension && npm run pack` (writes to `dist/`). It contains
-the tracked files of `extension/` without tests, scripts and `package.json`.
+To build locally: `cd extension && npm run pack` (writes to `dist/`). The zip contains
+the tracked files of `extension/` without tests, scripts and `package.json`;
+`dist/firefox/` holds the same files with the Firefox manifest, which `firefoxManifest()` in
+`scripts/pack-lib.mjs` derives from `manifest.json` (background script instead of a
+service worker, the add-on id `lingonest@hungnlab.cloud`, the update URL).
+
+**Firefox signing, once:** sign in at [addons.mozilla.org](https://addons.mozilla.org) with
+a Firefox account, open **Tools → Manage API Keys** and generate credentials. In the GitHub
+repository, **Settings → Secrets and variables → Actions**, add the JWT issuer as
+`AMO_JWT_ISSUER` and the JWT secret as `AMO_JWT_SECRET`. Without them the release is still
+published, with a warning and no Firefox package. Mozilla signs each version only once: a
+re-run of the same tag cannot sign again, so bump the version instead. Updates reach
+installed copies only through a release that has `updates.json`.
 
 The `key` in `manifest.json` only fixes the extension id for unpacked installs. Remove it
 from the upload if the extension is ever published to the Chrome Web Store.
