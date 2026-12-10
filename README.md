@@ -1,8 +1,7 @@
 # LingoNest
 
-Translate English ↔ Vietnamese, fix English grammar and rewrite text on any web page. A
-DeepL-style browser extension for Chrome, Edge, Brave and Firefox, powered by Groq
-(`openai/gpt-oss-120b`). All it needs is your own free Groq API key: there is no server,
+Translate, fix grammar and rewrite text on any web page. A DeepL-style browser extension
+for Chrome, Edge, Brave and Firefox, powered by Groq (`openai/gpt-oss-120b`). All it needs is your own free Groq API key: there is no server,
 and your text goes straight from your browser to Groq, nowhere else.
 
 **Installing:** download the latest
@@ -21,7 +20,7 @@ into Settings. Landing page (Vietnamese): <https://lingonest.hungnlab.cloud>.
 
 | | What it does |
 |---|---|
-| **Translate** | English ↔ Vietnamese. The direction is detected automatically (text with Vietnamese accents goes to English, anything else to Vietnamese); ⇄ flips it. |
+| **Translate** | Currently English and Vietnamese. The direction is detected automatically (text with Vietnamese accents goes to English, anything else to Vietnamese); ⇄ flips it. |
 | **Fix grammar** | Corrects grammar, spelling and punctuation, shown as a word-by-word diff. Sentences that are already correct stay unchanged. **Explain** lists each fix and why, in Vietnamese or English. |
 | **Rewrite** | Rewrites text in a tone (Formal, Casual, Friendly, Polite, Concise, Confident, Simple, Academic) or in **your own style**, described in your words and saved for next time. |
 | **Dictionary** | For a single word or short phrase: IPA, the meaning *in the sentence where you found it*, up to 3 senses with bilingual examples, and pronunciation. |

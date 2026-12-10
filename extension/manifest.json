@@ -3,7 +3,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3CVosxFyugMzITpNURglQ+q9JU2PzPprkICMRBjE1+z+jR4CWB6UVlK6gXNVNBhoPq6qBTTAgdKGRBtz6Nst3MJoNg09EskxIpSo2zkDsWXaCQ4W/GDKXr3N3EGObKdSHqhLrrv54r15Kpo/VLdhh0z4P24nWyGEz8QoIsD+YG1qgOp9QHC8tV+0invmkW2YWITJYFI33lFdecxQrxh9InWwBbNoYinEHIqq48Sq65HlcxqdCZ3CZTU4YWeeXRQ7Dgj4ThZyiGleCjuGFoZ7bnIqRqMWvp+nn878tZSJJUjGIP9Kpio3iiXz4BudJXO0/EqErBebVNtWwLYmDtigVwIDAQAB",
   "name": "LingoNest",
   "version": "0.9.0",
-  "description": "Translate (EN <-> VI) and fix English grammar on any web page, powered by Groq.",
+  "description": "Translate, fix grammar and rewrite text on any web page, powered by Groq.",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon16.png",
