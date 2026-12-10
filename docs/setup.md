@@ -6,6 +6,7 @@ LingoNest does and how to use it, see the [README](../README.md).
 - [How it fits together](#how-it-fits-together)
 - [Server](#server)
 - [Choosing a model](#choosing-a-model)
+- [Sharing with colleagues](#sharing-with-colleagues)
 - [Exposing the server](#exposing-the-server)
 - [Extension](#extension)
 - [Updating](#updating)
@@ -74,6 +75,7 @@ curl -s http://127.0.0.1:8080/v1/correct -H "Authorization: Bearer $TOKEN" \
 | `LLM_BASE_URL` | `http://ollama:11434/v1` | Any OpenAI-compatible endpoint. |
 | `LLM_MODEL` | `qwen3:4b-instruct` | Model name at that endpoint. |
 | `LLM_API_KEY` | *(empty)* | Only for cloud backends. |
+| `LLM_KEY_FROM_CLIENT` | `false` | `true`: each user enters their own key in the extension (sent as `X-LLM-Key`) and `LLM_API_KEY` stays empty. See [Sharing with colleagues](#sharing-with-colleagues). |
 | `LLM_NO_THINK` | `false` | Appends `/no_think` to prompts, for hybrid thinking models that honour it. |
 | `LLM_TIMEOUT` | `120` | Seconds to wait for the model. |
 | `MAX_INPUT_CHARS` | `5000` | Longest text accepted. |
@@ -92,6 +94,32 @@ LLM_API_KEY=gsk_...          # from console.groq.com
 ```
 
 Free tiers have daily limits and may use what you send, so check the provider's terms.
+
+## Sharing with colleagues
+
+To let colleagues use your server, each with their own free Groq quota, have the server
+store no key at all:
+
+```bash
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_MODEL=openai/gpt-oss-120b
+LLM_API_KEY=
+LLM_KEY_FROM_CLIENT=true
+```
+
+Then give each colleague:
+
+1. The extension zip, from the [latest release](https://github.com/hungnguyen7/lingonest/releases/latest).
+2. Your server URL and `API_TOKEN`. The token only keeps strangers out; it spends no
+   quota.
+3. A pointer to [console.groq.com/keys](https://console.groq.com/keys) to create their
+   own key, which goes in **Groq API key** in LingoNest settings. Save shows
+   "Groq key OK" when it works.
+
+The server sends each request to Groq with the key that came with it, and still decides
+the model and URL. A request with no key gets HTTP 401. Keys are never logged or stored on
+the server, but they do pass through it: tell colleagues that whoever runs the server
+could read them.
 
 ## Choosing a model
 
@@ -219,12 +247,15 @@ every prompt or model change. On a CPU, keep one model loaded at a time.
 
 ## API
 
-All `/v1/*` endpoints require `Authorization: Bearer <API_TOKEN>`.
+All `/v1/*` endpoints require `Authorization: Bearer <API_TOKEN>`. With
+`LLM_KEY_FROM_CLIENT=true`, the model endpoints also need `X-LLM-Key: <the user's key>`:
+without it they return 401 `missing LLM API key`, and 401 `LLM API key rejected by the
+model provider` when the provider refuses it.
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | GET | `/health` | | No auth |
-| GET | `/v1/info` | | Version, model, tones, limits |
+| GET | `/v1/info` | | Version, model, tones, limits, `llm_key_required`. With `X-LLM-Key` sent and required, also `llm_key_ok` (checked with the provider) |
 | POST | `/v1/translate` | `{"text", "target": "auto"\|"en"\|"vi", "stream", "retry"}` | |
 | POST | `/v1/correct` | `{"text", "stream", "retry"}` | |
 | POST | `/v1/explain` | `{"text", "corrected", "lang": "vi"\|"en", "stream"}` | Explains each grammar fix |

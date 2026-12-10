@@ -105,7 +105,8 @@ Short, concrete descriptions work best ("short sentences, no emoji, keep technic
 
 Toolbar icon → ⚙, or right-click the toolbar icon → Options:
 
-- **Server connection:** server URL and API token, with a connection test.
+- **Server connection:** server URL, API token and your **Groq API key** (when the server
+  asks for one), with a connection test.
 - **Explain grammar fixes in:** Vietnamese (default) or English.
 - **Show icon when selecting text**, and the sites where it is hidden.
 - **Keep history**, and clearing it.
@@ -115,6 +116,8 @@ Toolbar icon → ⚙, or right-click the toolbar icon → Options:
 ## Privacy
 
 - Text is sent only to the server you configure, and only when you choose an action.
+- If the server uses your own Groq key, the key goes to that server with each request and
+  on to Groq. It is kept in this browser only (not synced) and never stored on the server.
 - The server stores nothing; history stays in your browser.
 - The extension can read every page so that the selection icon works, but it only watches
   for a selection.

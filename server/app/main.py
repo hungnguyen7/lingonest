@@ -12,7 +12,7 @@ from .llm import LLMClient, LLMError, LLMKeyError
 from .lookup import parse_lookup
 from .prompts import LANGUAGES, TONES, build_messages, resolve_target
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 MAX_WORD_CHARS = 64
 MAX_CONTEXT_CHARS = 1000
 MAX_STYLE_CHARS = 300
