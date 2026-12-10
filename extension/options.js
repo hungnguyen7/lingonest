@@ -33,8 +33,12 @@ const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 hydrate();
 $("version").textContent = `v${chrome.runtime.getManifest().version}`;
 
+const syncBlocklistRow = () => { $("blocklistRow").hidden = !$("selectionBubble").checked; };
+$("selectionBubble").addEventListener("change", syncBlocklistRow);
+
 loadSettings().then((s) => {
   for (const k of fields) write(k, s[k]);
+  syncBlocklistRow();
   if (s.cfClientId) $("cfDetails").open = true;
 });
 
@@ -81,7 +85,7 @@ $("clearHistory").addEventListener("click", async () => {
 });
 
 // Preferences save immediately; server fields save with the button.
-for (const k of ["explainLang", "historyEnabled"]) {
+for (const k of ["explainLang", "historyEnabled", "selectionBubble", "bubbleBlocklist"]) {
   $(k).addEventListener("change", async () => {
     await chrome.storage.local.set({ [k]: read(k) });
     $("saveNote").textContent = "Preferences saved.";

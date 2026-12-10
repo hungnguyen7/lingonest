@@ -30,6 +30,9 @@ chrome.commands.onCommand.addListener((command, tab) => run(tab, command, 0, {})
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "lingonest:options") chrome.runtime.openOptionsPage();
+  if (msg?.type === "lingonest:bubble" && _sender.tab) {
+    run(_sender.tab, msg.mode, _sender.frameId ?? 0, { tone: msg.tone });
+  }
   if (msg?.type === "lingonest:info") {
     serverInfo().then(sendResponse);
     return true; // async response

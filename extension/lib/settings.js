@@ -5,6 +5,8 @@ export const DEFAULTS = {
   cfClientSecret: "",
   historyEnabled: true,
   explainLang: "vi",
+  selectionBubble: true,
+  bubbleBlocklist: "",
 };
 
 export function normalizeServerUrl(raw) {

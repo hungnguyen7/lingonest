@@ -76,6 +76,20 @@
         </div>
         <div class="row">
           <div>
+            <div class="row-title">Show icon when selecting text</div>
+            <div class="row-desc">A small LingoNest button appears next to selected text on web pages.</div>
+          </div>
+          <label class="switch"><input id="selectionBubble" type="checkbox"><span></span><b class="sr">Show icon when selecting text</b></label>
+        </div>
+        <div class="row stack" id="blocklistRow">
+          <div>
+            <div class="row-title">Don't show the icon on these sites</div>
+            <div class="row-desc">One site per line, e.g. <code>mybank.com</code>. Subdomains are included.</div>
+          </div>
+          <textarea id="bubbleBlocklist" class="input textarea" rows="3" spellcheck="false" placeholder="mybank.com"></textarea>
+        </div>
+        <div class="row">
+          <div>
             <div class="row-title">Keep history</div>
             <div class="row-desc">The last 50 requests, stored only in this browser.</div>
           </div>

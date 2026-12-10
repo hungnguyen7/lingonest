@@ -40,6 +40,7 @@ lingonest/
 - Fix English grammar, shown as a word-level diff, with an on-demand **Explain** (Vietnamese or English)
 - **Rewrite** in a preset tone: Formal, Casual, Friendly, Polite, Concise, Confident, Simple, Academic
 - **Dictionary lookup** for single words: IPA, meaning *in the context of the sentence*, up to 3 senses with bilingual examples, pronunciation (browser text-to-speech). Selecting one word and choosing Translate shows the dictionary card automatically
+- **Selection icon**: select text on any page and a small LingoNest button appears; click it for Translate / Look up / Fix grammar / Rewrite. On by default; can be turned off or hidden per site in Settings (or with the "Don't show on this site" button)
 - **Retry** for a different wording
 - Replace the selection in place (inputs, textareas, Gmail/Slack-style editors)
 - DeepL-style **popup** (click the toolbar icon): type or paste text, `Ctrl+Enter` to run
@@ -96,6 +97,10 @@ The server only needs the env vars in `.env.example`. To use a model on another 
 1. Open `chrome://extensions`, enable **Developer mode**.
 2. **Load unpacked** → select the `extension/` folder.
 3. The settings page opens: enter the server URL (`https://lingonest.<your-domain>`) and the API token, then **Save & test connection**.
+
+### Permissions
+
+The selection icon needs to run on every page, so the extension asks for access to all sites ("Read and change all your data on all websites"). The script that runs on pages only watches for a text selection to show the icon; nothing is sent to your server until you click an action. Pages opened before installing or reloading the extension need a refresh to show the icon.
 
 ## API
 
